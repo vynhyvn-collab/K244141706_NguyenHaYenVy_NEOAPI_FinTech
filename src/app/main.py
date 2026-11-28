@@ -5,7 +5,14 @@ Hệ thống Hỗ trợ Quyết định Đầu tư & Tư vấn Môi giới Dựa
 Sinh viên thực hiện: Nguyễn Hà Yến Vy - K244141706.
 Khoa Tài chính - Ngân hàng, Trường Đại học Kinh tế - Luật (UEL).
 """
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+# Tự động nạp thư mục gốc dự án vào sys.path để chạy mọi môi trường không bị lỗi ModuleNotFoundError: No module named 'src'
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import numpy as np
 import pandas as pd
