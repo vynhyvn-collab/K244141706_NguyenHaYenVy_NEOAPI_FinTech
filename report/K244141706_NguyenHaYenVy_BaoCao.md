@@ -257,8 +257,9 @@ Dự án thiết lập bộ kiểm thử đơn vị tự động trong thư mụ
 ### 7.2. Kết quả kiểm chứng
 Chạy lệnh kiểm thử:
 ```powershell
-$env:PYTHONPATH="."; .\.venv\Scripts\pytest.exe -v
+pytest tests/ -v
 ```
+*(Hoặc với môi trường ảo: `.\.venv\Scripts\pytest.exe -v`)*
 Kết quả kiểm thử tự động hiện tại: **9 passed in 0.84s (100% Passed)**. Toàn bộ logic nghiệp vụ tài chính, xác thực bảo mật, chuẩn hóa dữ liệu thực và cơ chế điều phối an ninh đều đạt tỷ lệ bao phủ và vượt qua kiểm thử hoàn hảo.
 
 ---
@@ -330,8 +331,8 @@ Bảng dưới đây giúp người chấm đối chiếu bằng chứng hiện 
 ```powershell
 Copy-Item .env.example .env
 # Điền bí mật cục bộ vào .env; tuyệt đối không commit hoặc nộp file .env.
-$env:PYTHONPATH="."; .\.venv\Scripts\streamlit.exe run src/app/main.py
-$env:PYTHONPATH="."; .\.venv\Scripts\pytest.exe -v
+streamlit run src/app/main.py
+pytest tests/ -v
 ```
 
 Kho mã nguồn: cung cấp đường dẫn kho repository hoặc tệp ZIP `K244141706_NguyenHaYenVy_NEOAPI_FinTech.zip`.

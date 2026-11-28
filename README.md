@@ -76,19 +76,19 @@ pip install -r requirements.txt
 
 #### Bước 4: Khởi chạy Bảng điều khiển Định lượng (Streamlit Dashboard)
 ```powershell
-# Chạy với môi trường ảo của dự án:
-$env:PYTHONPATH="."; .\.venv\Scripts\streamlit.exe run src/app/main.py
-
-# Hoặc nếu chạy với Python hệ thống:
 streamlit run src/app/main.py
 ```
+*(Hoặc dùng trực tiếp từ môi trường ảo của dự án: `.\.venv\Scripts\streamlit.exe run src/app/main.py`)*  
 Ứng dụng sẽ tự động mở trên trình duyệt tại địa chỉ: `http://localhost:8501`.
+
+> **Ghi chú kỹ thuật:** Nhờ cơ chế tự động phân giải `ROOT_DIR` đã được tích hợp sẵn trong mã nguồn `src/app/main.py`, bạn và Giảng viên luôn có thể khởi chạy trực tiếp bằng lệnh `streamlit run src/app/main.py` từ bất kỳ cửa sổ dòng lệnh nào mà không lo gặp lỗi `ModuleNotFoundError: No module named 'src'`.
 
 #### Bước 5: Chạy Bộ Kiểm thử Tự động (Unit Test Suite)
 Để kiểm tra tính toàn vẹn của logic vi cấu trúc (OBI, Momentum, Foreign Flow) và khả năng xử lý dữ liệu:
 ```powershell
-$env:PYTHONPATH="."; .\.venv\Scripts\pytest.exe -v
+pytest tests/ -v
 ```
+*(Hoặc với môi trường ảo: `.\.venv\Scripts\pytest.exe -v`)*
 > Toàn bộ các kiểm thử đơn vị sẽ hoàn thành trong ~1 giây với kết quả **100% PASSED** mà không cần phụ thuộc vào mạng ngoài.
 
 ---
