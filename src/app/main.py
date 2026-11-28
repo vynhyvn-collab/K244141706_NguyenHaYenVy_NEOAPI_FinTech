@@ -6,6 +6,7 @@ Sinh viên thực hiện: Nguyễn Hà Yến Vy - K244141706.
 Khoa Tài chính - Ngân hàng, Trường Đại học Kinh tế - Luật (UEL).
 """
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -165,7 +166,14 @@ with st.sidebar:
     filter_foreign_buy = st.checkbox("Chỉ lấy mã Khối ngoại mua ròng", value=False)
     
     st.markdown("---")
-    if st.button("🔄 Làm mới dữ liệu", use_container_width=True):
+    st.subheader("⏱️ Cập nhật Tự động (Live Stream)")
+    auto_refresh = st.toggle("Bật tự động làm mới", value=False, help="Tự động cập nhật biểu đồ và bảng lọc theo chu kỳ")
+    refresh_sec = 15
+    if auto_refresh:
+        refresh_sec = st.slider("Chu kỳ cập nhật (giây):", min_value=5, max_value=60, value=15, step=5)
+        st.caption(f"⚡ Đang tự động quét lại sau mỗi {refresh_sec}s")
+
+    if st.button("🔄 Làm mới dữ liệu ngay", use_container_width=True):
         st.cache_data.clear()
         st.rerun()
 
@@ -298,23 +306,28 @@ col_gauge, col_m1, col_m2, col_m3 = st.columns([1.5, 1, 1, 1])
 market_obi = ((all_total_bid_vol - all_total_ask_vol) / (all_total_bid_vol + all_total_ask_vol) * 100) if (all_total_bid_vol + all_total_ask_vol) > 0 else 0
 
 with col_gauge:
+    regime_txt = "🟢 Bò kiểm soát: Cầu gom áp đảo" if market_obi > 15 else ("🔴 Gấu kiểm soát: Cung bán đè nặng" if market_obi < -15 else "⚪ Cân bằng Cung - Cầu vi cấu trúc")
     fig_gauge = go.Figure(go.Indicator(
-        mode="gauge+number",
+        mode="gauge+number+delta",
         value=market_obi,
-        number={'suffix': "%", 'valueformat': "+.1f"},
-        title={'text': "<b>Áp lực Vi cấu trúc Rổ Thị trường (Market OBI)</b>", 'font': {'size': 13}},
+        delta={'reference': 0, 'valueformat': "+.1f%", 'increasing': {'color': '#16A34A'}, 'decreasing': {'color': '#DC2626'}},
+        number={'suffix': "%", 'valueformat': "+.1f", 'font': {'size': 26, 'color': '#1E293B'}},
+        title={'text': f"<b>Áp lực Vi cấu trúc Rổ Thị trường (Market OBI)</b><br><span style='font-size:11px;color:#64748B;'>{regime_txt}</span>", 'font': {'size': 13}},
         gauge={
-            'axis': {'range': [-100, 100]},
-            'bar': {'color': "#16A34A" if market_obi > 0 else "#DC2626"},
+            'axis': {'range': [-100, 100], 'tickwidth': 1, 'tickcolor': "#94A3B8"},
+            'bar': {'color': "#16A34A" if market_obi > 0 else "#DC2626", 'thickness': 0.35},
+            'bgcolor': "white",
+            'borderwidth': 1,
+            'bordercolor': "#E2E8F0",
             'steps': [
                 {'range': [-100, -20], 'color': '#FEE2E2'},
                 {'range': [-20, 20], 'color': '#F1F5F9'},
                 {'range': [20, 100], 'color': '#DCFCE7'}
             ],
-            'threshold': {'line': {'color': "#2563EB", 'width': 3}, 'thickness': 0.8, 'value': market_obi}
+            'threshold': {'line': {'color': "#2563EB", 'width': 4}, 'thickness': 0.85, 'value': market_obi}
         }
     ))
-    fig_gauge.update_layout(height=180, margin=dict(l=15, r=15, t=30, b=10))
+    fig_gauge.update_layout(height=195, margin=dict(l=20, r=20, t=35, b=15), paper_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig_gauge, use_container_width=True)
 
 with col_m1:
@@ -384,48 +397,132 @@ with tab_unified:
     st.markdown("---")
 
     # -------------------------------------------------------------
-    # PHẦN 2: TRỰC QUAN HÓA VI CẤU TRÚC TOÀN THỊ TRƯỜNG
+    # PHẦN 2: TRỰC QUAN HÓA VI CẤU TRÚC TOÀN THỊ TRƯỜNG (DYNAMIC CHARTS)
     # -------------------------------------------------------------
-    st.markdown("### 📈 Phần 2: Trực Quan Hóa Vi Cấu Trúc Toàn Thị Trường")
+    st.markdown("### 📈 Phần 2: Trực Quan Hóa Vi Cấu Trúc Toàn Thị Trường (Dynamic Interactive Analytics)")
     col_chart1, col_chart2 = st.columns(2)
     
     with col_chart1:
-        st.markdown("#### 🎯 Bản đồ Nhiệt Tương quan: Độ lệch Sổ lệnh (OBI) vs Biến động Giá (%)")
+        st.markdown("#### 🎯 Bản đồ Tương quan Đa biến Động (Dynamic Scatter Matrix)")
+        sc_col1, sc_col2, sc_col3 = st.columns([1, 1, 1])
+        with sc_col1:
+            scatter_x_name = st.selectbox("Trục X:", ["OBI Sổ lệnh", "Điểm Tổng Hợp", "Tổng GTGD", "Khối ngoại ròng"], index=0, key="dyn_scat_x")
+        with sc_col2:
+            scatter_y_name = st.selectbox("Trục Y:", ["Thay đổi (%)", "Điểm Tổng Hợp", "OBI Sổ lệnh"], index=0, key="dyn_scat_y")
+        with sc_col3:
+            scatter_sz_name = st.selectbox("Kích thước hạt:", ["Điểm Tổng Hợp", "Tổng GTGD", "Tổng KL khớp"], index=0, key="dyn_scat_sz")
+
+        x_col = "OBI Sổ lệnh" if "OBI" in scatter_x_name else ("Điểm Tổng Hợp" if "Điểm" in scatter_x_name else ("Tổng GTGD" if "GTGD" in scatter_x_name else "Khối ngoại ròng"))
+        y_col = "Thay đổi (%)" if "Thay đổi" in scatter_y_name else ("Điểm Tổng Hợp" if "Điểm" in scatter_y_name else "OBI Sổ lệnh")
+        sz_col = "Điểm Tổng Hợp" if "Điểm" in scatter_sz_name else ("Tổng GTGD" if "GTGD" in scatter_sz_name else "Tổng KL khớp")
+
+        df_scatter = df_all.copy()
+        df_scatter["_size"] = df_scatter[sz_col].apply(lambda v: max(float(v), 1.0) if pd.notna(v) and float(v) > 0 else 1.0)
+
         fig_scatter = px.scatter(
-            df_all,
-            x="OBI Sổ lệnh",
-            y="Thay đổi (%)",
-            size="Điểm Tổng Hợp",
+            df_scatter,
+            x=x_col,
+            y=y_col,
+            size="_size",
             color="Chiến lược",
             hover_name="Mã CP",
-            hover_data=["Giá (VNĐ)", "Tổng GTGD", "Sàn"],
+            custom_data=["Mã CP", "Sàn", "Giá (VNĐ)", "Thay đổi (%)", "Chiến lược", "Điểm Tổng Hợp", "OBI Sổ lệnh", "Khối ngoại ròng", "Tổng GTGD"],
             color_discrete_map={
                 "🚀 Mua Bứt Phá": "#16A34A",
                 "🛡️ Tích Lũy Gom": "#0284C7",
                 "⚪ Quan Sát": "#64748B",
                 "⚠️ Cảnh Báo Bán": "#DC2626"
             },
-            title="Mối quan hệ giữa Áp lực Gom Mua/Đè Bán Top 3 và Biến động Giá"
+            title=f"Mối tương quan động giữa <b>{scatter_x_name}</b> và <b>{scatter_y_name}</b>"
         )
-        fig_scatter.add_vline(x=0, line_dash="dash", line_color="gray")
-        fig_scatter.add_hline(y=0, line_dash="dash", line_color="gray")
-        fig_scatter.update_layout(height=430)
-        st.plotly_chart(fig_scatter, use_container_width=True)
-        st.caption("Góc phần tư trên cùng bên phải (OBI > 0 và Giá tăng) là khu vực dòng tiền tổ chức bứt phá rõ rệt nhất.")
+        
+        fig_scatter.update_traces(
+            hovertemplate=(
+                "<b>Mã CP: %{customdata[0]}</b> (Sàn %{customdata[1]})<br>"
+                "• Giá khớp: <b>%{customdata[2]:,.0f} VNĐ</b> (%{customdata[3]:+.2f}%)<br>"
+                "• Chiến lược: <b>%{customdata[4]}</b> | Điểm: <b>%{customdata[5]:.1f}/100</b><br>"
+                "• OBI Sổ lệnh: <b>%{customdata[6]:+.1%}</b><br>"
+                "• Khối ngoại ròng: <b>%{customdata[7]:,.0f} VNĐ</b><br>"
+                "• Tổng GTGD: <b>%{customdata[8]:,.0f} VNĐ</b><extra></extra>"
+            )
+        )
+
+        if x_col == "OBI Sổ lệnh":
+            fig_scatter.add_vline(x=0, line_dash="dash", line_color="#94A3B8")
+        if y_col == "Thay đổi (%)":
+            fig_scatter.add_hline(y=0, line_dash="dash", line_color="#94A3B8")
+
+        if x_col == "OBI Sổ lệnh" and y_col == "Thay đổi (%)":
+            max_y = df_scatter[y_col].max() if pd.notna(df_scatter[y_col].max()) else 5
+            min_y = df_scatter[y_col].min() if pd.notna(df_scatter[y_col].min()) else -5
+            fig_scatter.add_annotation(x=0.7, y=max_y*0.8, text="🚀 VÙNG BỨT PHÁ<br>(Cầu gom & Giá tăng)", showarrow=False, font=dict(size=10, color="#166534"), bgcolor="#DCFCE7", bordercolor="#86EFAC")
+            fig_scatter.add_annotation(x=-0.7, y=min_y*0.8, text="⚠️ VÙNG BÁN THÁO<br>(Cung đè & Giá giảm)", showarrow=False, font=dict(size=10, color="#991B1B"), bgcolor="#FEE2E2", bordercolor="#FCA5A5")
+
+        fig_scatter.update_layout(
+            height=460,
+            margin=dict(l=20, r=20, t=50, b=20),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig_scatter, use_container_width=True, config={'displayModeBar': True, 'scrollZoom': True})
+        st.caption("💡 <b>Tương tác động:</b> Có thể thay đổi trục X, Y, cỡ hạt theo thời gian thực; rê chuột để xem chi tiết vi cấu trúc từng mã.")
 
     with col_chart2:
-        st.markdown("#### 🌊 Phân bổ Thanh khoản Phiên Thực tế Top 15 Cổ phiếu")
+        st.markdown("#### 🌊 Bảng Xếp Hạng Thanh Khoản & Dòng Tiền Động (Dynamic Bar)")
+        bar_c1, bar_c2, bar_c3 = st.columns([1, 1.2, 0.8])
+        with bar_c1:
+            top_n = st.slider("Số lượng mã Top:", min_value=5, max_value=30, value=15, step=5, key="dyn_top_n")
+        with bar_c2:
+            metric_label = st.selectbox("Chỉ tiêu xếp hạng:", [
+                "Tổng GTGD (Thanh khoản tiền thật)",
+                "Tổng KL khớp (Khối lượng cổ phiếu)",
+                "Khối ngoại ròng (Dòng vốn ngoại)",
+                "Điểm Tổng Hợp (Sức mạnh đa nhân tố)"
+            ], index=0, key="dyn_bar_metric")
+        with bar_c3:
+            sort_order = st.selectbox("Thứ tự:", ["Cao nhất (Top)", "Thấp nhất (Bottom)"], index=0, key="dyn_bar_order")
+
+        metric_col = "Tổng GTGD" if "GTGD" in metric_label else ("Tổng KL khớp" if "KL khớp" in metric_label else ("Khối ngoại ròng" if "Khối ngoại" in metric_label else "Điểm Tổng Hợp"))
+        ascending = (sort_order == "Thấp nhất (Bottom)")
+        df_bar = df_all.sort_values(by=metric_col, ascending=ascending).dropna(subset=[metric_col]).head(top_n)
+
+        def format_bar_val(v):
+            if pd.isna(v) or v is None:
+                return ""
+            if abs(v) >= 1e9:
+                return f"{v/1e9:.1f}B"
+            elif abs(v) >= 1e6:
+                return f"{v/1e6:.1f}M"
+            return f"{v:,.0f}"
+
+        df_bar["_display_val"] = df_bar[metric_col].apply(format_bar_val)
+
         fig_bar = px.bar(
-            df_all.sort_values(by="Tổng GTGD", ascending=False).head(15),
+            df_bar,
             x="Mã CP",
-            y="Tổng GTGD",
+            y=metric_col,
             color="Điểm Tổng Hợp",
             color_continuous_scale="Viridis",
-            title="Top 15 cổ phiếu theo giá trị giao dịch thực (VNĐ)"
+            text="_display_val",
+            custom_data=["Mã CP", "Sàn", "Giá (VNĐ)", "Thay đổi (%)", "Điểm Tổng Hợp", "Chiến lược", metric_col],
+            title=f"Top {top_n} cổ phiếu theo <b>{metric_label}</b> ({sort_order})"
         )
-        fig_bar.update_layout(height=430)
-        st.plotly_chart(fig_bar, use_container_width=True)
-        st.caption("Màu sắc thể hiện Điểm Tổng Hợp đa nhân tố; độ cao cột thể hiện quy mô thanh khoản tiền thật.")
+        fig_bar.update_traces(
+            textposition='outside',
+            hovertemplate=(
+                "<b>Mã CP: %{customdata[0]}</b> (Sàn %{customdata[1]})<br>"
+                "• Giá: <b>%{customdata[2]:,.0f} VNĐ</b> (%{customdata[3]:+.2f}%)<br>"
+                "• Điểm đa nhân tố: <b>%{customdata[4]:.1f}/100</b><br>"
+                "• Chiến lược: <b>%{customdata[5]}</b><br>"
+                f"• {metric_col}: <b>%{{y:,.0f}}</b><extra></extra>"
+            )
+        )
+        fig_bar.update_layout(
+            height=460,
+            margin=dict(l=20, r=20, t=50, b=20),
+            coloraxis_colorbar=dict(title="Điểm", len=0.75, thickness=12)
+        )
+        st.plotly_chart(fig_bar, use_container_width=True, config={'displayModeBar': True})
+        st.caption("💡 <b>Tương tác động:</b> Điều chỉnh thanh trượt số lượng mã Top, thay đổi chỉ tiêu xếp hạng và hướng sắp xếp linh hoạt.")
 
     st.markdown("---")
 
@@ -498,24 +595,79 @@ with tab_unified:
             </div>
             """, unsafe_allow_html=True)
 
-            # Radar Chart
-            st.markdown("##### 🕸️ Radar Trụ Cột Vi Cấu Trúc")
-            categories = ['Động lượng Giá', 'Khối ngoại', 'Sổ lệnh (OBI)']
-            scores = [
-                selected_row["Động lượng"],
-                selected_row["Khối ngoại"],
-                selected_row["Cung - Cầu (OBI)"]
+            # Radar Chart Động 4 Trụ Cột Đa Chiều với Benchmark So Sánh
+            st.markdown("##### 🕸️ Radar 4 Trụ Cột Định Lượng Động (So Sánh Đối Chuẩn)")
+            
+            radar_options = ["Mặt bằng chung Thị trường (Benchmark)"] + [s for s in symbol_list if s != selected_symbol]
+            radar_comp_target = st.selectbox("Đối chuẩn so sánh đa chiều:", radar_options, key="dyn_radar_comp")
+
+            categories = ['Động lượng Giá', 'Thanh khoản Phiên', 'Dòng tiền Khối ngoại', 'Cung - Cầu Sổ lệnh (OBI)']
+            scores_selected = [
+                float(selected_row["Động lượng"] or 0),
+                float(selected_row["Thanh khoản"] or 0),
+                float(selected_row["Khối ngoại"] or 0),
+                float(selected_row["Cung - Cầu (OBI)"] or 0)
             ]
+
             fig_radar = go.Figure()
+
+            # Trace 1: Mã được chọn
             fig_radar.add_trace(go.Scatterpolar(
-                r=scores + [scores[0]],
+                r=scores_selected + [scores_selected[0]],
                 theta=categories + [categories[0]],
                 fill='toself',
-                name=selected_symbol,
-                line_color='#2563EB'
+                fillcolor='rgba(37, 99, 235, 0.35)',
+                name=f"🎯 {selected_symbol}",
+                line=dict(color='#2563EB', width=2.5),
+                mode='lines+markers',
+                marker=dict(size=7, color='#1D4ED8')
             ))
-            fig_radar.update_layout(polar=dict(radialaxis=dict(visible=True, range=[0, 100])), showlegend=False, height=270, margin=dict(l=20, r=20, t=10, b=10))
-            st.plotly_chart(fig_radar, use_container_width=True)
+
+            # Trace 2: Đối chuẩn so sánh (Benchmark toàn thị trường hoặc Cổ phiếu thứ 2)
+            if radar_comp_target == "Mặt bằng chung Thị trường (Benchmark)":
+                scores_benchmark = [
+                    float(df_all["Động lượng"].median()),
+                    float(df_all["Thanh khoản"].median()),
+                    float(df_all["Khối ngoại"].median()),
+                    float(df_all["Cung - Cầu (OBI)"].median())
+                ]
+                comp_name = "⚖️ Trung vị Thị trường"
+                comp_line_color = "#F59E0B"
+                comp_fill_color = "rgba(245, 158, 11, 0.15)"
+            else:
+                comp_row = df_all[df_all["Mã CP"] == radar_comp_target].iloc[0]
+                scores_benchmark = [
+                    float(comp_row["Động lượng"] or 0),
+                    float(comp_row["Thanh khoản"] or 0),
+                    float(comp_row["Khối ngoại"] or 0),
+                    float(comp_row["Cung - Cầu (OBI)"] or 0)
+                ]
+                comp_name = f"⚔️ {radar_comp_target}"
+                comp_line_color = "#10B981"
+                comp_fill_color = "rgba(16, 185, 129, 0.15)"
+
+            fig_radar.add_trace(go.Scatterpolar(
+                r=scores_benchmark + [scores_benchmark[0]],
+                theta=categories + [categories[0]],
+                fill='toself',
+                fillcolor=comp_fill_color,
+                name=comp_name,
+                line=dict(color=comp_line_color, width=2, dash='dash'),
+                mode='lines+markers',
+                marker=dict(size=5, color=comp_line_color)
+            ))
+
+            fig_radar.update_layout(
+                polar=dict(
+                    radialaxis=dict(visible=True, range=[0, 100], tickfont=dict(size=9), gridcolor="#E2E8F0"),
+                    angularaxis=dict(tickfont=dict(size=11, color="#1E293B"))
+                ),
+                legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
+                height=320,
+                margin=dict(l=30, r=30, t=15, b=35),
+                paper_bgcolor="rgba(0,0,0,0)"
+            )
+            st.plotly_chart(fig_radar, use_container_width=True, config={'displayModeBar': False})
 
     st.markdown("---")
 
@@ -605,3 +757,7 @@ Tính chất: Công cụ phân tích học thuật; không gửi lệnh mua/bán
     - **Không phải khuyến nghị đầu tư:** Mọi dữ liệu, phân tích, xếp hạng và tín hiệu chỉ mang tính chất tham khảo học thuật, không cấu thành lời chào mua/bán hay tư vấn đầu tư tiền thật.
     - **Không phát sinh giao dịch tiền thật:** Hệ thống không cung cấp nút hoặc endpoint đặt, sửa, hủy lệnh; mọi mức vùng giá, target hoặc stop-loss chỉ là khung mô phỏng phân tích.
     """)
+
+if auto_refresh:
+    time.sleep(refresh_sec)
+    st.rerun()
