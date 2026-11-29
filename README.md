@@ -28,7 +28,7 @@ Lệnh này chỉ tạo bản sao, chưa điền thông tin đăng nhập. Mở 
 
 Chỉ khi được SSI cấp quyền FastConnect, điền `SSI_API_KEY` và `SSI_API_SECRET`; ứng dụng dùng hai giá trị này để yêu cầu access token. Không cần điền `SSI_PRIVATE_KEY` vì phiên bản hiện tại không dùng giá trị này. Nếu SSI yêu cầu giới hạn IP, hãy liên hệ SSI để đăng ký IP tĩnh công khai của máy chạy ứng dụng. Ứng dụng không có mục nhập IP SSI; `NEO_WHITELIST_IP` chỉ dành cho VPBankS, không dùng cho SSI.
 
-Thông tin đăng nhập, mật khẩu, khóa API và IP whitelist là thông tin cá nhân: chỉ lưu trong `.env` trên máy giảng viên; không gửi, commit lên Git hoặc nộp kèm dự án. Sau khi lưu cấu hình, khởi động lại ứng dụng.
+Thông tin đăng nhập, mật khẩu, khóa API và IP whitelist là thông tin cá nhân: chỉ lưu trong `.env` trên máy giảng viên; không gửi, commit lên Git hoặc nộp kèm dự án. Sau khi sửa và lưu `.env`, nếu ứng dụng đang chạy thì nhấn `Ctrl+C` trong cửa sổ PowerShell để dừng, rồi chạy lại ứng dụng như lúc đầu để nạp cấu hình mới.
 
 ### Kiểm thử tùy chọn
 
