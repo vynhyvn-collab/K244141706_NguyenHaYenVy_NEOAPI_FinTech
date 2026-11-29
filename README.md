@@ -12,17 +12,25 @@
 
 ## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. Để dùng VPBankS NeoAPI, giảng viên phải tự cấu hình tài khoản được VPBankS cấp và địa chỉ IP tĩnh công khai đã được whitelist trong tệp `.env` trên máy của mình. Nếu không có hoặc xác thực không thành công, ứng dụng chuyển sang endpoint SSI iBoard được cấu hình sẵn trong dự án (`SSI_IBOARD_URL`). Repository không chứa tài khoản, mật khẩu, khóa API hay IP whitelist cá nhân.
-
-### Tùy chọn: kết nối tài khoản VPBankS NeoAPI
-
-Chỉ làm bước này nếu đã được cấp thông tin đăng nhập và IP máy tính đã được VPBankS đưa vào whitelist:
+Dashboard ưu tiên VPBankS NeoAPI và chuyển sang SSI iBoard khi VPBankS không xác thực được. Để dùng thông tin cá nhân, giảng viên tự tạo tệp `.env` cục bộ từ mẫu:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Mở `.env`, điền `NEO_USERNAME`, `NEO_PASSWORD` và `NEO_WHITELIST_IP` (IP tĩnh công khai đã đăng ký với VPBankS), cùng các thông tin khác nếu được cấp. Đây là thông tin cá nhân của chủ tài khoản: chỉ lưu cục bộ trên máy giảng viên, không gửi cho người khác, không commit hoặc nộp tệp `.env`. SSI API key/secret chỉ điền nếu giảng viên được SSI cấp quyền FastConnect. Lưu tệp rồi khởi động lại ứng dụng.
+Mở `.env` và cấu hình theo nguồn dữ liệu được cấp:
+
+#### VPBankS NeoAPI
+
+Điền `NEO_USERNAME` và `NEO_PASSWORD` bằng thông tin đăng nhập VPBankS. Điền `NEO_WHITELIST_IP` bằng **IP tĩnh công khai** mà giảng viên đã đăng ký với VPBankS; VPBankS cần đưa IP này vào whitelist trước khi kết nối. `NEO_ACCOUNT_NO` có trong tệp mẫu nhưng phiên bản hiện tại không dùng biến này để xác thực, nên không cần điền.
+
+#### SSI FastConnect / iBoard
+
+Chỉ khi được SSI cấp quyền FastConnect, điền `SSI_API_KEY` và `SSI_API_SECRET`. Ứng dụng dùng hai giá trị này để yêu cầu access token; `SSI_PRIVATE_KEY` hiện chưa được ứng dụng sử dụng. Nếu SSI yêu cầu whitelist IP, giảng viên cần đăng ký IP tĩnh công khai trực tiếp với SSI. Dự án hiện không có biến cấu hình whitelist riêng cho SSI; không tự thêm IP vào biến của VPBankS để thay thế.
+
+SSI iBoard mặc định có thể truy cập mà không cần API key nếu endpoint công khai khả dụng trên mạng đang dùng. Nếu endpoint yêu cầu xác thực, cần có thông tin FastConnect hợp lệ hoặc dùng VPBankS. Nếu không có nguồn nào truy cập được, ứng dụng sẽ báo lỗi thay vì tạo dữ liệu giả.
+
+Thông tin đăng nhập, mật khẩu, khóa API và IP whitelist là thông tin cá nhân: chỉ lưu trong `.env` trên máy giảng viên; không gửi, commit lên Git hoặc nộp kèm dự án. Sau khi lưu cấu hình, khởi động lại ứng dụng.
 
 ### Kiểm thử tùy chọn
 
