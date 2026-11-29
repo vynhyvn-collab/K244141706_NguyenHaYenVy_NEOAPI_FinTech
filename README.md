@@ -5,14 +5,14 @@
 * **Khoa:** Tài chính - Ngân hàng  
 * **Học phần:** Gói phần mềm ứng dụng cho tài chính 1 (Mã lớp: 261BFF401101 / 261BFF401102)  
 * **Sinh viên thực hiện:** Nguyễn Hà Yến Vy | **MSSV:** K244141706  
-* **Nền tảng hạ tầng:** VPBankS NeoAPI & SSI FastConnect API v3 (100% Dữ liệu thực tế, Zero Mock)  
+* **Nền tảng hạ tầng:** VPBankS NeoAPI & SSI FastConnect API v3 (dữ liệu thực tế, Zero Mock; snapshot theo phiên truy vấn)  
 * **Nguyên tắc an toàn:** Tuyệt đối không lưu trữ khóa bí mật, mật khẩu hay địa chỉ IP riêng tư trên Git.
 
 ---
 
 ## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Dashboard ưu tiên VPBankS NeoAPI và chuyển sang SSI iBoard khi VPBankS không xác thực được. Nếu cần nhập tài khoản hoặc API key của mình, giảng viên hãy mở PowerShell tại thư mục dự án và chạy lệnh sau để sao chép tệp mẫu thành tệp cấu hình riêng:
+Dashboard ưu tiên VPBankS NeoAPI và tự động chuyển sang SSI iBoard khi luồng VPBankS gặp bất kỳ lỗi nào (xác thực, whitelist, mạng/HTTP hoặc dữ liệu không hợp lệ). Nếu cần nhập tài khoản hoặc API key của mình, giảng viên hãy mở PowerShell tại thư mục dự án và chạy lệnh sau để sao chép tệp mẫu thành tệp cấu hình riêng:
 
 ```powershell
 Copy-Item .env.example .env
@@ -30,6 +30,26 @@ Chỉ khi được SSI cấp quyền FastConnect, điền `SSI_API_KEY` và `SSI
 
 Thông tin đăng nhập, mật khẩu, khóa API và IP whitelist là thông tin cá nhân: chỉ lưu trong `.env` trên máy giảng viên; không gửi, commit lên Git hoặc nộp kèm dự án. Sau khi sửa và lưu `.env`, nếu ứng dụng đang chạy thì nhấn `Ctrl+C` trong cửa sổ PowerShell để dừng, rồi chạy lại ứng dụng như lúc đầu để nạp cấu hình mới.
 
+### Cài đặt dependencies
+
+Mở PowerShell tại thư mục gốc dự án, tạo môi trường ảo (nếu chưa có) và cài các thư viện trong `requirements.txt`:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Nếu thư mục `.venv` đã tồn tại, chỉ cần chạy lệnh `pip install -r requirements.txt` ở trên.
+
+### Khởi chạy mặc định
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run src/app/main.py
+```
+
+Ứng dụng mặc định mở ở `http://localhost:8501` và tải universe `ALL` (HOSE, HNX, UPCOM). Nếu trình duyệt không tự bật, mở địa chỉ trên thủ công. Để dừng ứng dụng, nhấn `Ctrl+C` trong PowerShell.
+
 ### Kiểm thử tùy chọn
 
 ```powershell
@@ -44,11 +64,13 @@ Nếu cổng 8501 đang được sử dụng, chạy bằng cổng khác:
 
 ---
 
-## 🌐 KHẢ NĂNG XỬ LÝ 100% DỮ LIỆU THỰC TẾ TOÀN BỘ CÁC MÃ TRÊN THỊ TRƯỜNG
+## 🌐 TRUY VẤN SNAPSHOT DỮ LIỆU THỰC TẾ TOÀN THỊ TRƯỜNG
+
+Hệ thống lấy **snapshot tại thời điểm truy vấn** từ API thật (không dùng dữ liệu mô phỏng) và chỉ lưu trong bộ nhớ phiên Streamlit; không lưu bền vững và không cung cấp chuỗi lịch sử. Độ phủ phụ thuộc phản hồi của nguồn tại thời điểm chạy.
 
 Hệ thống được lập trình dựa trên 2 bộ tài liệu kỹ thuật chính thức:
 1. **VPBankS NEO API Specification:**
-   * Endpoint `GET /stock/stockDetail?marketCode=ALL` hỗ trợ phân trang (`pageNo`, `pageSize`, `totalPages`) tải toàn bộ dữ liệu thị trường.
+   * Endpoint `GET /stock/stockDetail` được gọi lần lượt với `marketCode` = `HOSE`, `HNX`, `UPCOM` (phân trang theo `pageNo`, `pageSize`, `totalPages`), sau đó gộp và khử trùng theo mã. Mã hiện tại không dùng `marketCode=ALL`.
    * Endpoint `GET /stock/stockDetailByIndex?indexCode=VN30` tải rổ chỉ số VN30.
 2. **SSI FastConnect API v3 & iBoard Query Specification:**
    * Sàn HOSE (`/stock/exchange/hose`): ~414 mã cổ phiếu niêm yết.
@@ -56,7 +78,7 @@ Hệ thống được lập trình dựa trên 2 bộ tài liệu kỹ thuật c
    * Sàn UPCOM (`/stock/exchange/upcom`): ~807 mã cổ phiếu đăng ký giao dịch.
    * Rổ VN30 (`/stock/group/VN30`): 30 cổ phiếu đầu ngành có tính thanh khoản cao nhất.
 
-Khi người dùng chọn tùy chọn `ALL (100% Toàn bộ Thị trường: HOSE, HNX, UPCOM)`, hệ thống sẽ quét và hợp nhất hơn **1.520+ mã cổ phiếu**, mang lại bức tranh định lượng hoàn chỉnh cho toàn thị trường chứng khoán Việt Nam mà không dùng bất kỳ dữ liệu giả lập (Zero Mock Data).
+Khi người dùng chọn `ALL (Toàn bộ Thị trường: HOSE, HNX, UPCOM)`, hệ thống quét lần lượt ba sàn, gộp và khử trùng theo mã; kết quả thường khoảng **1.500+ mã** tùy phản hồi nguồn. Dữ liệu là snapshot thực tế tại thời điểm truy vấn, không phải dữ liệu lịch sử và không phải cam kết bao phủ 100% mọi mã niêm yết.
 
 ---
 
@@ -84,7 +106,7 @@ D:\K244141706_NguyenHaYenVy_NEOAPI_FinTech\
 │   │   ├── config.py              # Pydantic Settings & nạp biến môi trường an toàn
 │   │   ├── models.py              # Pydantic Data Models (Snapshot, OrderBook, ForeignTrade)
 │   │   ├── client.py              # NeoAPI client, quản lý kết nối & điều phối thông minh
-│   │   └── ssi_client.py          # SSI FastConnect v3 client (100% dữ liệu thật HOSE, HNX, UPCOM)
+│   │   └── ssi_client.py          # SSI FastConnect v3 client (dữ liệu thật HOSE, HNX, UPCOM)
 │   ├── finance/
 │   │   └── indicators.py          # Bộ chỉ báo vi cấu trúc: OBI Top 3, Intra-day Momentum, Foreign Impact
 │   ├── analytics/

@@ -33,9 +33,9 @@
 ## 1. TÓM TẮT ĐIỀU HÀNH (EXECUTIVE SUMMARY)
 Trong bối cảnh thị trường chứng khoán Việt Nam biến động nhanh và độ trễ thông tin cao, các nhà đầu tư cá nhân và chuyên viên phân tích thường gặp khó khăn trong việc nhận diện sớm xu hướng vận động của dòng tiền lớn ngay trong phiên giao dịch. Các công cụ lọc cổ phiếu truyền thống thường chỉ dựa vào các chỉ báo giá chậm trễ (như MA, RSI, MACD) sau khi giá đã tăng mạnh hoặc chỉ hiển thị bảng giá thô.
 
-Đồ án xây dựng **Hệ thống Xếp hạng & Lọc Cổ phiếu Thông minh Đa nhân tố** với cam kết **100% Dữ liệu thực tế thị trường chứng khoán Việt Nam** (HOSE và nhóm VN30), tuyệt đối không sử dụng dữ liệu mô phỏng ngẫu nhiên (Zero Mock Data). Hệ thống được triển khai trên nền tảng **Kiến trúc Dữ liệu Kép (Dual-Engine Data Provider)**:
-- **Cổng chính:** **VPBankS NeoAPI** với giao thức xác thực JWT Bearer (`POST /auth/token`) và cơ chế quản lý an ninh **IP Whitelist**; địa chỉ whitelist được đặt trong biến môi trường.
-- **Cổng bổ sung:** **SSI FastConnect API / iBoard Market Data** (được người dùng ủy quyền theo đặc tả SSI Developer Portal v3), tự động kích hoạt điều phối khi môi trường trạm làm việc phát tín hiệu từ IP khác nhằm duy trì luồng dữ liệu thật 100% không gián đoạn.
+Đồ án xây dựng **Hệ thống Xếp hạng & Lọc Cổ phiếu Thông minh Đa nhân tố** trên dữ liệu thật từ API của VPBankS và SSI (HOSE, HNX, UPCOM và rổ VN30), không dùng dữ liệu mô phỏng (Zero Mock Data). Phạm vi dữ liệu là **snapshot tại thời điểm truy vấn trong phiên chạy**: ứng dụng không lưu lịch sử, không lưu bền vững và không cam kết bao phủ tuyệt đối 100% mọi mã niêm yết. Hệ thống triển khai **Kiến trúc Dữ liệu Kép (Dual-Engine Data Provider)**:
+- **Cổng chính:** **VPBankS NeoAPI** với JWT Bearer (`POST /auth/token`) và **IP Whitelist** cấu hình qua biến môi trường.
+- **Cổng bổ sung:** **SSI FastConnect API / iBoard Market Data** (theo ủy quyền của người dùng). Client bọc toàn bộ luồng VPBankS trong một khối xử lý lỗi: hễ xác thực, kết nối mạng/HTTP, whitelist hay dữ liệu trả về gặp lỗi, client chuyển sang SSI; nếu cả hai nguồn đều lỗi, ứng dụng dừng và báo lỗi thay vì tạo dữ liệu thay thế.
 
 Sản phẩm dùng Python và Streamlit, tính điểm tổng hợp 0–100 theo thứ hạng tương đối giữa các mã trong danh mục đang chọn. Các nhóm (*Mạnh, Tích cực, Trung tính, Yếu*) không phải khuyến nghị giao dịch. Client tuân thủ giới hạn 5 request/giây và quản lý luồng dữ liệu minh bạch.
 
@@ -74,14 +74,15 @@ VPBankS NeoAPI REST (whitelist trong biến môi trường)
 - SSI FastConnect API là kênh bổ sung được ủy quyền
 - Token Bucket Rate Limiter (5 req/s theo chuẩn VPBankS)
 - VPBankS JWT Auth Manager (POST /auth/token)
-- Kiểm tra whitelist và tự động định tuyến failover
+- Bọc toàn bộ luồng VPBankS trong try/except; lỗi xác thực, mạng/HTTP,
+  whitelist hoặc dữ liệu đều chuyển sang SSI
                                            │
                                            ▼
 [ 3. CHUẨN HÓA & LƯU TRỮ ]
 - Pydantic models: StockSnapshot, StockOrderBook, ForeignTrade
 - Dữ liệu snapshot được lưu tạm trong bộ nhớ phiên Streamlit
-- Không sử dụng cơ sở dữ liệu bền vững; lựa chọn này phù hợp vì sản phẩm
-  lấy snapshot thị trường theo yêu cầu và không cung cấp lịch sử giao dịch
+- Phạm vi chỉ là snapshot tại thời điểm truy vấn trong phiên; không sử dụng
+  cơ sở dữ liệu bền vững, không cung cấp lịch sử giao dịch
                                            │
                                            ▼
 [ 4. LOGIC TÀI CHÍNH (src/finance/) ]
@@ -100,7 +101,7 @@ VPBankS NeoAPI REST (whitelist trong biến môi trường)
                                            │
                                            ▼
 [ 6. GIAO DIỆN SẢN PHẨM (src/app/) ]
-- Bảng lọc Screener thời gian thực với bộ lọc đa tiêu chí
+- Bảng lọc Screener theo snapshot truy vấn với bộ lọc đa tiêu chí
 - Scatter Plot tương quan OBI vs Biến động Giá trong phiên
 - Biểu đồ phân bổ giá trị giao dịch thực tế Top 15 cổ phiếu
 - Biểu đồ Radar 3 Trục Nhân tố vi cấu trúc
@@ -114,7 +115,7 @@ VPBankS NeoAPI REST (whitelist trong biến môi trường)
 ### 3.2. Lựa chọn công nghệ & Lý do
 * **Python 3.14:** Ngôn ngữ hàng đầu trong FinTech và phân tích dữ liệu định lượng.
 * **Pydantic & Pydantic-Settings:** Ép kiểu dữ liệu nghiêm ngặt, tự động validate cấu trúc trả về từ API và bảo mật biến môi trường.
-* **Streamlit & Plotly:** Giao diện dashboard tương tác và trực quan hóa dữ liệu thời gian thực.
+* **Streamlit & Plotly:** Giao diện dashboard tương tác và trực quan hóa snapshot dữ liệu thị trường.
 * **Pytest:** Đảm bảo toàn bộ logic tài chính và kết nối được kiểm thử tự động, tái lập kết quả dễ dàng.
 
 ---
@@ -125,16 +126,18 @@ VPBankS NeoAPI REST (whitelist trong biến môi trường)
 Theo tài liệu kỹ thuật chính thức của VPBankS NEO API (158 trang):
 1. **Xác thực người dùng:** Thực hiện qua endpoint `POST https://external.vpbanks.com.vn/auth/token` với thông tin đăng nhập `{username, password}`. Máy chủ xác thực cấp một mã JWT `access_token` có hiệu lực trong 10,800 giây (3 giờ).
 2. **Quy định IP Whitelist:** Cổng API Gateway của VPBankS kiểm tra địa chỉ IP vật lý của máy khách kết nối; giá trị whitelist được cấu hình trong biến môi trường. Địa chỉ cụ thể không được công khai trong báo cáo.
-3. **Cơ chế Failover Điều phối Kênh Bổ sung:** 
-   - Nhằm bảo đảm tính liên tục khi máy trạm không đáp ứng điều kiện whitelist, đồ án tích hợp kênh bổ sung **SSI FastConnect API** theo sự ủy quyền của người dùng.
-   - Module `NeoApiClient` tự động kiểm tra phản hồi từ VPBankS NeoAPI. Nếu phát hiện rào cản IP Whitelist, hệ thống lập tức định tuyến sang cổng SSI FastConnect, trích xuất **100% dữ liệu thị trường thực tế** (Top 3 bước giá mua/bán, khối lượng giao dịch, dòng tiền khối ngoại), cam kết **0% dữ liệu mô phỏng giả lập**.
+3. **Cơ chế Failover Điều phối Kênh Bổ sung:**
+   - Module `NeoApiClient` đặt toàn bộ luồng VPBankS (xác thực JWT, gọi REST, phân trang, kiểm tra dữ liệu) trong một khối `try`. Bất kỳ ngoại lệ nào—mất kết nối, timeout, HTTP 4xx/5xx, bị từ chối whitelist, `status != 1`, thiếu trường bắt buộc, hay dữ liệu `ALL` không đạt ngưỡng—đều kích hoạt chuyển sang **SSI FastConnect/iBoard**.
+   - Whitelist IP được hiển thị để tham khảo trạng thái; quyết định chuyển nguồn không phụ thuộc việc IP hiện tại có khớp whitelist hay không, mà phụ thuộc lỗi thực tế của luồng VPBankS.
+   - SSI cung cấp dữ liệu thật (Top 3 bước giá, khối lượng, dòng tiền khối ngoại) và cũng được kiểm tra ngưỡng dữ liệu. Nếu cả NeoAPI và SSI đều lỗi, chương trình dừng và báo lỗi; không sinh dữ liệu thay thế.
+   - Dữ liệu trả về là snapshot tại thời điểm truy vấn, không phải chuỗi lịch sử; vì vậy báo cáo không dùng cụm "100% dữ liệu" như một bảo đảm bao phủ toàn thị trường.
 
 ### 4.2. Các Endpoint & Trường dữ liệu sử dụng
 * **Nhóm dữ liệu cổ phiếu (`GET /stock/stockDetail`):**
   * `refPrice`, `ceilingPrice`, `floorPrice`: Giá tham chiếu, trần, sàn thực tế.
   * `openPrice`, `highPrice`, `lowPrice`, `closePrice`: Giá mở cửa, cao nhất, thấp nhất và khớp gần nhất.
   * `totalTradingVolume`, `totalTradingValue`: Tổng khối lượng và giá trị khớp lệnh trong ngày.
-* **Toàn thị trường:** Gọi `GET /stock/stockDetail?marketCode=ALL&pageNo=...&pageSize=1000`, đọc hết toàn bộ trang theo `totalPages`.
+* **Toàn thị trường (`ALL`):** Mã hiện tại **không** gọi `marketCode=ALL`. Client gọi tuần tự `GET /stock/stockDetail` với `marketCode` = `HOSE`, `HNX`, `UPCOM`, phân trang theo `pageNo`/`pageSize`/`totalPages`, rồi gộp kết quả, khử trùng theo `symbol`, kiểm tra đủ ba sàn và tối thiểu 1.500 mã trước khi trả về. Kênh SSI cũng ghép ba endpoint `/stock/exchange/hose`, `/stock/exchange/hnx`, `/stock/exchange/upcom`.
 * **Nhóm dữ liệu vi cấu trúc Sổ lệnh (Order Book 3 Levels):**
   * `bidPrice1–3`, `bidVol1–3`: 3 mức giá và khối lượng đặt mua tốt nhất.
   * `askPrice1–3`, `askVol1–3`: 3 mức giá và khối lượng đặt bán tốt nhất.
@@ -220,7 +223,7 @@ Khác biệt hoàn toàn với một bài tập lập trình gọi API hay hiể
 
 ### 6.1. Quy trình sử dụng và ảnh chụp màn hình
 1. Mở dashboard bằng Streamlit theo hướng dẫn trong README.
-2. Chọn universe `VN30` hoặc `ALL` ở thanh bên.
+2. Chọn universe `ALL`, `VN30` hoặc từng sàn `HOSE`, `HNX`, `UPCOM` ở thanh bên.
 3. Chọn chiến lược, ngưỡng điểm, trạng thái NORMAL, điều kiện OBI và khối ngoại.
 4. Quan sát KPI, bảng xếp hạng và hai dạng biểu đồ.
 5. Chọn một mã để xem sổ lệnh, radar nhân tố và khung tham chiếu mô phỏng.
@@ -243,7 +246,7 @@ Ba hình trên không hiển thị tên đăng nhập, mật khẩu, access toke
 * **Thời điểm và trạng thái dữ liệu:** Giao diện hiển thị thời gian truy vấn, thời điểm snapshot gần nhất và trạng thái nguồn NeoAPI/SSI; lỗi kết nối được trình bày bằng thông báo thay vì tạo dữ liệu thay thế.
 * **Chỉ số tổng hợp:** Tổng hợp tối thiểu gồm OBI thị trường, số mã Mua Bứt Phá, số mã Tích Lũy Gom, dòng tiền khối ngoại ròng, số cảnh báo và số mã đáp ứng bộ lọc.
 * **Trực quan hóa:** Bảng xếp hạng, scatter OBI–biến động giá, biểu đồ thanh thanh khoản, gauge OBI thị trường, bảng sổ lệnh và radar nhân tố.
-* **Lựa chọn:** Người dùng chọn universe VN30/ALL, chiến lược, điểm tối thiểu và điều kiện trạng thái giao dịch, OBI, dòng tiền khối ngoại; có thể chọn từng mã để phân tích sâu.
+* **Lựa chọn:** Người dùng chọn universe ALL/VN30 hoặc từng sàn HOSE/HNX/UPCOM, chiến lược, điểm tối thiểu và điều kiện trạng thái giao dịch, OBI, dòng tiền khối ngoại; có thể chọn từng mã để phân tích sâu.
 * **Giá trị tài chính:** Khu vực sổ lệnh, chiến lược hành động, khung quản trị rủi ro, mức vùng mua/target/stop-loss và bản tin cho môi giới.
 * **Phương pháp và giới hạn:** Tab phương pháp nêu công thức OBI, percentile scoring, trọng số nhân tố, đồng thời ghi rõ dữ liệu là snapshot, không phải khuyến nghị đầu tư và không tính lệnh đặt ở thị trường thật.
 * **Không có dữ liệu hoặc lỗi API:** Khi không nhận được snapshot hợp lệ, ứng dụng dừng phần xếp hạng, hiển thị cảnh báo và hướng dẫn kiểm tra kết nối/cấu hình thay vì hiển thị điểm giả lập.
@@ -254,7 +257,7 @@ Ba hình trên không hiển thị tên đăng nhập, mật khẩu, access toke
 
 ### 7.1. Kế hoạch kiểm thử tự động
 Dự án thiết lập bộ kiểm thử đơn vị tự động trong thư mục `tests/` sử dụng `pytest`:
-* `tests/test_neo_api.py`: Kiểm thử xác thực JWT Bearer, header bảo mật, ánh xạ trường dữ liệu thực tế, kiểm tra điều kiện whitelist bằng dữ liệu kiểm thử, client SSI FastConnect và cơ chế failover.
+* `tests/test_neo_api.py`: Kiểm thử ánh xạ nhãn universe, xác thực JWT Bearer, header bảo mật, ánh xạ trường dữ liệu thực tế, phân trang, kiểm tra trạng thái whitelist bằng dữ liệu kiểm thử, client SSI FastConnect và việc gộp đủ ba sàn cho `ALL`.
 * `tests/test_finance_ranking.py`: Kiểm thử công thức tài chính vi cấu trúc (OBI, Momentum, Foreign Flow) và thuật toán tính điểm tổng hợp bằng fixtures kiểm thử.
 
 ### 7.2. Kết quả kiểm chứng
@@ -263,7 +266,7 @@ Chạy lệnh kiểm thử:
 pytest tests/ -v
 ```
 *(Hoặc với môi trường ảo: `.\.venv\Scripts\pytest.exe -v`)*
-Kết quả kiểm thử tự động hiện tại: **9 passed in 0.84s (100% Passed)**. Toàn bộ logic nghiệp vụ tài chính, xác thực bảo mật, chuẩn hóa dữ liệu thực và cơ chế điều phối an ninh đều đạt tỷ lệ bao phủ và vượt qua kiểm thử hoàn hảo.
+Kết quả kiểm thử tự động hiện tại: **10 passed in 1.27s**. Bộ test bao phủ logic chỉ báo/xếp hạng, ánh xạ dữ liệu NeoAPI, phân trang, xác thực thiếu credential, trạng thái whitelist và client SSI (gồm `ALL` ghép ba sàn). Bộ test dùng fixture, không gọi mạng; chưa phải integration test live và chưa có test tự động riêng cho nhánh failover.
 
 ---
 
@@ -271,6 +274,7 @@ Kết quả kiểm thử tự động hiện tại: **9 passed in 0.84s (100% Pa
 
 ### 8.1. Giới hạn mô hình & Dữ liệu
 * **Giới hạn OBI:** Dữ liệu 3 bước giá là snapshot tại thời điểm truy vấn; các lệnh chờ có thể bị hủy trước khi khớp. Dashboard hiện tải snapshot REST, không tuyên bố là dữ liệu realtime.
+* **Phạm vi snapshot:** Mỗi lần chạy chỉ tải dữ liệu tại thời điểm truy vấn và giữ trong bộ nhớ phiên Streamlit; không lưu bền vững, không cung cấp chuỗi lịch sử và không đảm bảo mọi mã niêm yết đều xuất hiện trong phản hồi.
 * **Khung thời gian áp dụng:** Mô hình tối ưu cho giao dịch ngắn hạn trong phiên (Intra-day / Swing T+). Đối với đầu tư dài hạn, nhà đầu tư cần kết hợp thêm các yếu tố cơ bản (P/E, ROE, Tăng trưởng doanh thu).
 
 ### 8.2. An toàn & Miễn trừ trách nhiệm học thuật
@@ -308,13 +312,13 @@ Bảng dưới đây giúp người chấm đối chiếu bằng chứng hiện 
 | Phương pháp tài chính và chiều sâu phân tích | 20 | OBI Top 3, thanh khoản phiên, foreign impact, range position, percentile ranking | Không có backtest; trọng số/ngưỡng chưa được hiệu chỉnh ngoài mẫu |
 | Chất lượng triển khai kỹ thuật | 20 | Phân lớp neo_api/finance/analytics/app, `.env.example`, `.gitignore`, xử lý exception và pytest | Chưa bổ sung integration test bắt buộc chạy live; phải có khóa thực mới gọi API ngoài |
 | Chất lượng sản phẩm và trải nghiệm | 10 | KPI, bảng xếp hạng, scatter, bar chart, gauge, radar, bộ lọc, trạng thái dữ liệu và cảnh báo rỗng/lỗi | Chưa có kiểm chứng người dùng thực tế hoặc đánh giá usability |
-| Kiểm thử và kiểm chứng | 10 | 9 unit test về mapping, xác thực thiếu credentials, OBI, dữ liệu thiếu và ranking | Chưa có bằng chứng live trong môi trường đã cấp quyền; chưa backtest lợi nhuận |
+| Kiểm thử và kiểm chứng | 10 | 10 unit test về mapping, phân trang, xác thực thiếu credentials, SSI, OBI, dữ liệu thiếu và ranking | Chưa có bằng chứng live trong môi trường đã cấp quyền; chưa backtest lợi nhuận; chưa có test tự động riêng cho nhánh failover |
 | Tài liệu, báo cáo và trình bày | 5 | README, báo cáo 8 trang PDF/DOCX, mô tả kiến trúc, mục tiêu, giới hạn và quy tắc an toàn | Chưa có `Demo.mp4`; nội dung trình bày cần kịch bản và cắt cảnh trước bảo vệ |
 
 ### A.1. Điểm cần chứng minh trong video/bảo vệ
 1. Mở ứng dụng và nêu tên, mục tiêu, đối tượng người dùng.
 2. Mở phần trạng thái nguồn dữ liệu, thời điểm truy vấn và trạng thái kết nối.
-3. Thao tác bộ lọc VN30/ALL, điểm tối thiểu và chiến lược.
+3. Thao tác bộ lọc ALL/VN30 hoặc từng sàn, điểm tối thiểu và chiến lược.
 4. Giải thích 3 KPI tổng hợp và hai dạng trực quan hóa.
 5. Chọn một mã để xem OBI, khối ngoại, ranking và khung mô phỏng.
 6. Chứng minh cảnh báo khi mất dữ liệu hoặc API không phản hồi.
@@ -337,7 +341,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run src/app/main.py
 ```
 
-Mở `http://localhost:8501` nếu trình duyệt không tự bật. Để dùng VPBankS NeoAPI, giảng viên phải tự cấu hình tài khoản được VPBankS cấp và IP tĩnh công khai đã whitelist trong `.env` cục bộ. Nếu không có hoặc xác thực không thành công, ứng dụng thử endpoint SSI iBoard mặc định; truy cập nguồn này phụ thuộc endpoint có công khai và khả dụng trên mạng đang dùng hay không. Repository không chứa credentials cá nhân. Không chia sẻ hoặc nộp `.env`. Chạy kiểm thử bằng `.\.venv\Scripts\python.exe -m pytest tests/ -v`.
+Mở `http://localhost:8501` nếu trình duyệt không tự bật. Để dùng VPBankS NeoAPI, giảng viên phải tự cấu hình tài khoản được VPBankS cấp và IP tĩnh công khai đã whitelist trong `.env` cục bộ. Nếu luồng VPBankS gặp lỗi bất kỳ (xác thực, whitelist, mạng/HTTP hoặc dữ liệu không hợp lệ), ứng dụng chuyển sang endpoint SSI iBoard mặc định; truy cập nguồn này phụ thuộc endpoint có công khai và khả dụng trên mạng đang dùng hay không. Nếu cả hai nguồn đều lỗi, ứng dụng dừng và báo lỗi thay vì tạo dữ liệu thay thế. Repository không chứa credentials cá nhân. Không chia sẻ hoặc nộp `.env`. Chạy kiểm thử bằng `.\.venv\Scripts\python.exe -m pytest tests/ -v`.
 
 Kho mã nguồn: cung cấp đường dẫn kho repository hoặc tệp ZIP `K244141706_NguyenHaYenVy_NEOAPI_FinTech.zip`.
 Báo cáo: `K244141706_NguyenHaYenVy_BaoCao.pdf` hoặc `.docx`.
@@ -350,10 +354,11 @@ Demo: `K244141706_NguyenHaYenVy_Demo.mp4` hoặc đường dẫn video công kha
 | Xác thực NeoAPI | Thiếu credential | Đóng kết nối, báo lỗi rõ ràng |
 | Kết nối NeoAPI | Header/response/token hợp lệ | Trả JWT và dữ liệu được mapping |
 | Pagination | `stockDetail` có nhiều trang | Duyệt đến `totalPages` |
-| SSI fallback | NeoAPI lỗi | Chuyển sang SSI khi được cấu hình |
+| SSI fallback | NeoAPI gặp lỗi bất kỳ (xác thực, mạng/HTTP, whitelist, dữ liệu) | Mã chuyển sang SSI; nếu SSI cũng lỗi thì dừng và báo lỗi, không tạo dữ liệu thay thế. Chưa có test tự động riêng cho nhánh này |
+| Toàn thị trường `ALL` | Ghép HOSE/HNX/UPCOM, khử trùng | Đủ ba sàn, tối thiểu 1.500 mã (theo fixture kiểm thử) |
 | OBI | Bid/Ask Top 3 cân bằng/lệch | Điểm thuộc [-1, 1] |
 | Ranking | Một mã / nhiều mã / dữ liệu thiếu | Điểm 0–100; thiếu dữ liệu không nhận điểm giả |
-| Toàn bộ unit test | Hai tệp test chính | `9 passed in 1.24s` |
+| Toàn bộ unit test | Hai tệp test chính | `10 passed in 1.27s` |
 
 ## PHỤ LỤC D. LIÊM CHÍNH HỌC THUẬT VÀ SỬ DỤNG CÔNG CỤ AI
 
