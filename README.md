@@ -12,7 +12,7 @@
 
 ## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. Ứng dụng thử VPBankS NeoAPI trước; nếu không xác thực được, ứng dụng chuyển sang endpoint SSI iBoard được cấu hình sẵn trong dự án (`SSI_IBOARD_URL`).
+Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. Để dùng VPBankS NeoAPI, giảng viên phải tự cấu hình tài khoản được VPBankS cấp và địa chỉ IP tĩnh công khai đã được whitelist trong tệp `.env` trên máy của mình. Nếu không có hoặc xác thực không thành công, ứng dụng chuyển sang endpoint SSI iBoard được cấu hình sẵn trong dự án (`SSI_IBOARD_URL`). Repository không chứa tài khoản, mật khẩu, khóa API hay IP whitelist cá nhân.
 
 ### Cách nhanh: cài đặt và chạy dashboard
 
@@ -26,7 +26,7 @@ py -m venv .venv
 
 Mở `http://localhost:8501` nếu trình duyệt không tự bật. Để dừng ứng dụng, nhấn `Ctrl+C` trong PowerShell.
 
-Với cấu hình mặc định, giảng viên có thể chạy nguồn SSI iBoard mà không cần điền tài khoản VPBankS hoặc API key SSI. Cần có Internet và endpoint iBoard phải truy cập được; nếu nguồn dữ liệu không khả dụng, ứng dụng sẽ báo lỗi thay vì tạo dữ liệu giả. Khi chạy thành công, xem mục **Nguồn cấp** trên dashboard để biết nguồn nào đang thực sự cung cấp dữ liệu.
+Với cấu hình mặc định, ứng dụng thử truy cập dữ liệu SSI iBoard mà không cần tài khoản VPBankS hoặc API key SSI, miễn endpoint iBoard công khai truy cập được từ mạng của giảng viên. Nếu endpoint yêu cầu xác thực hoặc không truy cập được, cần dùng thông tin SSI được cấp hợp lệ hoặc cấu hình VPBankS như hướng dẫn bên dưới; nếu không có nguồn nào khả dụng, ứng dụng sẽ báo lỗi thay vì tạo dữ liệu giả. Khi chạy thành công, xem mục **Nguồn cấp** trên dashboard để biết nguồn nào đang thực sự cung cấp dữ liệu.
 
 ### Tùy chọn: kết nối tài khoản VPBankS NeoAPI
 
@@ -36,7 +36,7 @@ Chỉ làm bước này nếu đã được cấp thông tin đăng nhập và I
 Copy-Item .env.example .env
 ```
 
-Mở `.env`, điền `NEO_USERNAME`, `NEO_PASSWORD` và các thông tin được cấp. Không chia sẻ hoặc nộp tệp `.env`. SSI API key/secret chỉ cần thiết nếu được cấp quyền FastConnect; để trống nếu không có. Lưu tệp rồi khởi động lại dashboard bằng lệnh ở trên.
+Mở `.env`, điền `NEO_USERNAME`, `NEO_PASSWORD` và `NEO_WHITELIST_IP` (IP tĩnh công khai đã đăng ký với VPBankS), cùng các thông tin khác nếu được cấp. Đây là thông tin cá nhân của chủ tài khoản: chỉ lưu cục bộ trên máy giảng viên, không gửi cho người khác, không commit hoặc nộp tệp `.env`. SSI API key/secret chỉ điền nếu giảng viên được SSI cấp quyền FastConnect. Lưu tệp rồi khởi động lại dashboard bằng lệnh ở trên.
 
 ### Kiểm thử tùy chọn
 
