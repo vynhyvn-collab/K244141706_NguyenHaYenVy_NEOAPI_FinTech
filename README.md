@@ -62,49 +62,6 @@ Khi người dùng chọn tùy chọn `ALL (100% Toàn bộ Thị trường: HOS
 
 ---
 
-## 🖥️ THIẾT KẾ GIAO DIỆN HỢP NHẤT 1 TAB DUY NHẤT (ALL-IN-ONE DASHBOARD)
-
-Nhằm tối ưu hóa luồng thao tác của Giảng viên và Nhà đầu tư, giao diện ứng dụng được cấu trúc thành **1 Tab Duy Nhất**:  
-`📊 BẢNG ĐIỀU KHIỂN ĐỊNH LƯỢNG TOÀN THỊ TRƯỜNG & HỖ TRỢ RA QUYẾT ĐỊNH`
-
-Toàn bộ 5 phân khu chức năng được trình bày liên tục, trực quan theo thứ tự phân tích tài chính logic:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│  THANH TRẠNG THÁI HỆ THỐNG: Kênh dữ liệu thực tế, Whitelist IP, Giờ VN │
-├────────────────────────────────────────────────────────────────────────┤
-│  TỔNG QUAN ÁP LỰC: Đồng hồ Market OBI Gauge & 6 Thẻ Metric Thanh khoản │
-├────────────────────────────────────────────────────────────────────────┤
-│  [TAB DUY NHẤT: BẢNG ĐIỀU KHIỂN ĐỊNH LƯỢNG TOÀN DIỆN & HỖ TRỢ RA QUYẾT ĐỊNH]
-│                                                                        │
-│  📋 PHẦN 1: BẢNG LỌC CỔ PHIẾU ĐỊNH LƯỢNG & CHIẾN LƯỢC THỰC CHIẾN       │
-│     • Bảng lọc realtime đa nhân tố (Giá, %ΔP, OBI, Khối ngoại, Điểm)   │
-│     • Gắn nhãn chiến lược tự động: 🚀 Mua Bứt Phá, 🛡️ Tích Lũy Gom,    │
-│       ⚪ Quan Sát, ⚠️ Cảnh Báo Bán                                     │
-│     • Lọc động theo sàn (HOSE, HNX, UPCOM) và điểm số tối thiểu        │
-│                                                                        │
-│  📈 PHẦN 2: TRỰC QUAN HÓA VI CẤU TRÚC TOÀN THỊ TRƯỜNG                 │
-│     • Scatter Plot: Mối quan hệ giữa Độ lệch Sổ lệnh (OBI) & %ΔP Giá   │
-│     • Bar Chart: Phân bổ thanh khoản tiền thật Top 15 cổ phiếu lớn nhất│
-│                                                                        │
-│  🔬 PHẦN 3: SOI KÈO SỔ LỆNH CHI TIẾT & KHUNG QUẢN TRỊ RỦI RO           │
-│     • Bóc tách độ sâu sổ lệnh Top 3 Bước giá Bids / Asks               │
-│     • Thanh tiến trình đo tỷ lệ Gom Mua vs Đè Bán                      │
-│     • Khung mô phỏng tham chiếu: Vùng mua, Target, Stop-Loss, Tỷ lệ R:R│
-│     • Radar Chart 3 trục sức mạnh: Động lượng - Khối ngoại - OBI       │
-│                                                                        │
-│  📢 PHẦN 4: BẢN TIN PHÂN TÍCH HỌC THUẬT (BROKER FLASH NOTE)            │
-│     • Trình tạo tự động báo cáo phân tích vi cấu trúc 1-click          │
-│     • Sẵn sàng sao chép gửi khách hàng/nhà đầu tư                      │
-│                                                                        │
-│  📚 PHẦN 5: PHƯƠNG PHÁP LUẬN ĐỊNH LƯỢNG & MIỄN TRỪ TRÁCH NHIỆM         │
-│     • Minh bạch công thức toán học OBI, Momentum, Liquidity, Foreign   │
-│     • Tuyên bố miễn trừ rủi ro học thuật chuẩn mực UEL                 │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
 ## 🔒 CAM KẾT BẢO MẬT VÀ QUYỀN RIÊNG TƯ (SECURITY BY DESIGN)
 
 1. **Không rò rỉ khóa bí mật:** Toàn bộ khóa truy cập và thông tin nhạy cảm được quản lý độc quyền qua biến môi trường cục bộ `.env`.
