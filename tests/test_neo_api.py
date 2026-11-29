@@ -1,6 +1,7 @@
 """Kiểm thử client NeoAPI bằng response mẫu theo đúng cấu trúc tài liệu, không gọi mạng."""
 from src.neo_api.client import NeoApiClient, NeoApiError
 from src.neo_api.config import settings
+from src.app.universe import resolve_universe_choice
 
 
 class ResponseStub:
@@ -27,6 +28,16 @@ class SessionStub:
     def get(self, url, headers, params, timeout):
         self.get_calls.append((url, headers, params, timeout))
         return ResponseStub(self.pages[url.rsplit("/", 1)[-1] + str(params["pageNo"])])
+
+
+def test_resolve_universe_choice_all_before_market_names():
+    assert resolve_universe_choice(
+        "ALL (100% Toàn bộ Thị trường: HOSE, HNX, UPCOM)"
+    ) == "ALL"
+    assert resolve_universe_choice("HOSE (Sở GDCK TP.HCM)") == "HOSE"
+    assert resolve_universe_choice("HNX (Sở GDCK Hà Nội)") == "HNX"
+    assert resolve_universe_choice("UPCOM (Thị trường Đăng ký Giao dịch)") == "UPCOM"
+    assert resolve_universe_choice("VN30 (30 Cổ phiếu Lớn nhất HOSE)") == "VN30"
 
 
 def stock(symbol="VPB"):
@@ -75,7 +86,7 @@ def test_stock_detail_maps_documented_fields_and_paginates(monkeypatch):
     client = NeoApiClient(session=session)
     client.jwt_token, client.token_expiry = "test-jwt", 10**12
 
-    result = client.get_market_universe("ALL")
+    result = client.get_market_universe("HOSE")
     assert [item.symbol for item in result] == ["VPB", "HPG"]
     assert result[0].market_code == "HOSE"
     assert result[0].last_price == 31250
@@ -87,7 +98,7 @@ def test_stock_detail_maps_documented_fields_and_paginates(monkeypatch):
     assert headers["Authorization"] == "Bearer test-jwt"
     assert headers["x-device"] == settings.NEO_DEVICE
     assert headers["x-devicetype"] == settings.NEO_DEVICE_TYPE
-    assert params == {"marketCode": "ALL", "pageNo": 1, "pageSize": 1000}
+    assert params == {"marketCode": "HOSE", "pageNo": 1, "pageSize": 1000}
     assert session.get_calls[0][0] == f"{base_url}/stock/stockDetail"
 
 
@@ -117,10 +128,12 @@ def test_ssi_client_parsing():
 
     class SSISessionStub:
         def get(self, url, headers, timeout):
+            market = "HOSE" if "/hose" in url else "HNX" if "/hnx" in url else "UPCOM" if "/upcom" in url else "HOSE"
             sample_data = {
                 "code": "SUCCESS",
                 "data": [{
                     "stockSymbol": "ACB",
+                    "exchange": market,
                     "refPrice": 19600,
                     "ceiling": 20950,
                     "floor": 18250,
@@ -153,6 +166,13 @@ def test_ssi_client_parsing():
                     "adminStatus": "NRM"
                 }]
             }
+            if "/exchange/" in url:
+                template = sample_data["data"][0]
+                sample_data["data"] = []
+                for index in range(500):
+                    item = dict(template)
+                    item["stockSymbol"] = f"{market[:3]}{index:04d}"
+                    sample_data["data"].append(item)
             return ResponseStub(sample_data)
 
     client = SSIClient(session=SSISessionStub())
@@ -172,8 +192,9 @@ def test_ssi_client_parsing():
 
     # Kiểm tra quét toàn bộ 100% thị trường ("ALL") qua cả 3 sàn
     all_snapshots = client.get_market_universe("ALL")
-    assert len(all_snapshots) == 3  # 1 mã từ HOSE, 1 từ HNX, 1 từ UPCOM stub
-    assert all_snapshots[0].symbol == "ACB"
+    assert len(all_snapshots) == 1500
+    assert {snapshot.market_code for snapshot in all_snapshots} == {"HOSE", "HNX", "UPCOM"}
+    assert all_snapshots[0].symbol.startswith("HOS")
 
 
 def test_neo_client_connection_status_and_ip_whitelisting(monkeypatch):

@@ -161,18 +161,63 @@ class NeoApiClient:
             elif universe.upper() in ("HOSE", "HNX", "UPCOM"):
                 endpoint, base_params = "stock/stockDetail", {"marketCode": universe.upper()}
             else:
-                endpoint, base_params = "stock/stockDetail", {"marketCode": "ALL"}
+                endpoint, base_params = None, None
 
-            page_no, page_size = 1, 1000
-            while True:
-                data = self._get(endpoint, {**base_params, "pageNo": page_no, "pageSize": page_size})
-                content = data.get("content", []) if isinstance(data, dict) else []
-                if isinstance(content, list) and content:
-                    snapshots.extend(self._parse_live_snapshot(row) for row in content if isinstance(row, dict))
-                total_pages = int(data.get("totalPages", page_no)) if isinstance(data, dict) else page_no
-                if not content or page_no >= total_pages:
-                    break
-                page_no += 1
+            if endpoint:
+                page_no, page_size = 1, 1000
+                while True:
+                    data = self._get(endpoint, {**base_params, "pageNo": page_no, "pageSize": page_size})
+                    content = data.get("content", []) if isinstance(data, dict) else []
+                    if isinstance(content, list) and content:
+                        snapshots.extend(self._parse_live_snapshot(row) for row in content if isinstance(row, dict))
+                    total_pages = int(data.get("totalPages", page_no)) if isinstance(data, dict) else page_no
+                    if not content or page_no >= total_pages:
+                        break
+                    page_no += 1
+            else:
+                for market_code in ("HOSE", "HNX", "UPCOM"):
+                    page_no, page_size = 1, 1000
+                    market_snapshots: List[StockSnapshot] = []
+                    while True:
+                        data = self._get(
+                            "stock/stockDetail",
+                            {"marketCode": market_code, "pageNo": page_no, "pageSize": page_size},
+                        )
+                        content = data.get("content", []) if isinstance(data, dict) else []
+                        if isinstance(content, list) and content:
+                            market_snapshots.extend(
+                                self._parse_live_snapshot(row)
+                                for row in content
+                                if isinstance(row, dict)
+                            )
+                        total_pages = int(data.get("totalPages", page_no)) if isinstance(data, dict) else page_no
+                        if not content or page_no >= total_pages:
+                            break
+                        page_no += 1
+                    if not market_snapshots:
+                        raise NeoApiError(f"NeoAPI không trả dữ liệu thực tế cho {market_code}.")
+                    snapshots.extend(market_snapshots)
+
+            if universe.upper() == "ALL":
+                unique_snapshots: Dict[str, StockSnapshot] = {}
+                for snapshot in snapshots:
+                    unique_snapshots.setdefault(snapshot.symbol.upper(), snapshot)
+                snapshots = list(unique_snapshots.values())
+
+            if universe.upper() == "ALL":
+                market_counts: Dict[str, int] = {}
+                for snapshot in snapshots:
+                    market_code = (snapshot.market_code or "UNKNOWN").upper()
+                    market_counts[market_code] = market_counts.get(market_code, 0) + 1
+                missing_markets = {"HOSE", "HNX", "UPCOM"} - set(market_counts)
+                if missing_markets:
+                    raise NeoApiError(
+                        f"NeoAPI ALL thiếu sàn: {', '.join(sorted(missing_markets))}."
+                    )
+                if len(snapshots) < 1500:
+                    raise NeoApiError(
+                        f"NeoAPI ALL chỉ trả {len(snapshots)} mã, thấp hơn ngưỡng 1500 mã."
+                    )
 
             if snapshots:
                 self.active_provider = "VPBankS NeoAPI (Direct Live)"

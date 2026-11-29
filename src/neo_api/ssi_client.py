@@ -10,6 +10,9 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from .config import settings
+
+MIN_ALL_MARKET_SYMBOLS = 1500
+EXPECTED_MARKETS = {"HOSE", "HNX", "UPCOM"}
 from .models import ForeignTrade, PriceLevel, StockOrderBook, StockSnapshot
 
 VN_TZ = timezone(timedelta(hours=7))
@@ -117,6 +120,30 @@ class SSIClient:
             raise SSIClientError(
                 f"Không thể lấy dữ liệu SSI cho danh mục {universe}. Chi tiết lỗi: {'; '.join(errors)}"
             )
+
+        if universe_clean == "ALL":
+            available_markets = {
+                snap.market_code.upper()
+                for snap in snapshots
+                if snap.market_code
+            }
+            missing_markets = EXPECTED_MARKETS - available_markets
+            if missing_markets:
+                raise SSIClientError(
+                    f"Dữ liệu SSI ALL không đầy đủ; thiếu sàn: {', '.join(sorted(missing_markets))}. "
+                    f"Chi tiết: {'; '.join(errors)}"
+                )
+
+            unique_snapshots: Dict[str, StockSnapshot] = {}
+            for snapshot in snapshots:
+                unique_snapshots.setdefault(snapshot.symbol.upper(), snapshot)
+            snapshots = list(unique_snapshots.values())
+
+            if len(snapshots) < MIN_ALL_MARKET_SYMBOLS:
+                raise SSIClientError(
+                    f"Dữ liệu SSI ALL chỉ trả {len(snapshots)} mã, thấp hơn ngưỡng tối thiểu "
+                    f"{MIN_ALL_MARKET_SYMBOLS} mã cho toàn thị trường."
+                )
 
         return snapshots
 

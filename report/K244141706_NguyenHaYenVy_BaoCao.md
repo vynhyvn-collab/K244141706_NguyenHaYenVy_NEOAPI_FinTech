@@ -37,7 +37,7 @@ Trong bối cảnh thị trường chứng khoán Việt Nam biến động nhan
 - **Cổng chính:** **VPBankS NeoAPI** với giao thức xác thực JWT Bearer (`POST /auth/token`) và cơ chế quản lý an ninh **IP Whitelist**; địa chỉ whitelist được đặt trong biến môi trường.
 - **Cổng bổ sung:** **SSI FastConnect API / iBoard Market Data** (được người dùng ủy quyền theo đặc tả SSI Developer Portal v3), tự động kích hoạt điều phối khi môi trường trạm làm việc phát tín hiệu từ IP khác nhằm duy trì luồng dữ liệu thật 100% không gián đoạn.
 
-Sản phẩm dùng Python và Streamlit, tính điểm tổng hợp 0–100 theo percentile trong universe đang chọn. Các nhóm (*Mạnh, Tích cực, Trung tính, Yếu*) là thứ hạng tương đối, không phải khuyến nghị giao dịch. Client tuân thủ giới hạn 5 request/giây và quản lý luồng dữ liệu minh bạch.
+Sản phẩm dùng Python và Streamlit, tính điểm tổng hợp 0–100 theo thứ hạng tương đối giữa các mã trong danh mục đang chọn. Các nhóm (*Mạnh, Tích cực, Trung tính, Yếu*) không phải khuyến nghị giao dịch. Client tuân thủ giới hạn 5 request/giây và quản lý luồng dữ liệu minh bạch.
 
 ---
 
@@ -156,34 +156,37 @@ Toàn bộ dấu thời gian đều được lưu trữ và trình bày nhất q
 Mô hình phân tích của đồ án dựa trên sự kết hợp giữa **Lý thuyết Vi cấu trúc Thị trường (Market Microstructure)** và **Mô hình Xếp hạng Đa nhân tố (Multi-Factor Scoring Model)**.
 
 ### 5.1. Nhân tố 1: Độ lệch Cung - Cầu Sổ lệnh (Order Book Imbalance - OBI)
-* **Cơ sở học thuật:** Theo nghiên cứu của Cartea & Jaimungal (2014) và Stoikov (2018), tỷ lệ chênh lệch giữa khối lượng đặt mua và đặt bán tại các bước giá tốt nhất là chỉ báo dự báo hướng đi của giá trong ngắn hạn có độ tin cậy cao nhất.
+* **Cơ sở học thuật:** Nghiên cứu về mối liên hệ giữa mất cân bằng dòng lệnh trong sổ lệnh và tác động giá (Cont et al., 2014) tạo cơ sở lý thuyết cho việc xem xét cung-cầu vi cấu trúc.
 * **Công thức tính toán:**
   $$OBI = \frac{\sum_{i=1}^3 \text{BidVol}_i - \sum_{i=1}^3 \text{AskVol}_i}{\sum_{i=1}^3 \text{BidVol}_i + \sum_{i=1}^3 \text{AskVol}_i} \in [-1.0, 1.0]$$
+  Công thức sử dụng khối lượng mua và bán trong sổ lệnh Top 3.
 * **Ý nghĩa:**
-  * $OBI > +0.2$: Lực Cầu gom mua áp đảo -> Dự báo áp lực tăng giá ngắn hạn.
-  * $OBI < -0.2$: Lực Cung bán đè áp đảo -> Dự báo áp lực giảm giá ngắn hạn.
+  * $OBI > +0.2$: Khối lượng mua trong Top 3 lớn hơn bán đáng kể tại thời điểm lấy dữ liệu.
+  * $OBI < -0.2$: Khối lượng bán trong Top 3 lớn hơn mua đáng kể tại thời điểm lấy dữ liệu.
+  * Hai ngưỡng này là quy tắc mô tả của đồ án, không phải xác suất hay kết luận dự báo giá.
 
 ### 5.2. Nhân tố 2: Thanh khoản phiên
-Thanh khoản được xếp hạng theo percentile của `totalTradingValue` trong universe hiện tại. Không tính RelVol hoặc MA20 vì tài liệu NeoAPI không cung cấp dữ liệu lịch sử cần thiết.
+Trường `totalTradingValue` thể hiện giá trị giao dịch của mã cổ phiếu. Các mã được xếp hạng tương đối theo giá trị giao dịch trong danh mục đang chọn. Không tính RelVol hoặc MA20 vì dữ liệu tại thời điểm truy vấn không cung cấp chuỗi lịch sử cần thiết.
 
 ### 5.3. Nhân tố 3: Tác động Dòng tiền Nước ngoài (Foreign Net Impact)
-* **Cơ sở học thuật:** Tại thị trường chứng khoán Việt Nam, nhà đầu tư nước ngoài đóng vai trò dẫn dắt tâm lý mạnh mẽ, đặc biệt trong nhóm VN30.
+Chỉ số thể hiện giá trị mua ròng của khối ngoại so với tổng giá trị giao dịch; không hàm ý khối ngoại luôn dẫn dắt thị trường.
 * **Công thức tính toán:**
   $$\text{Foreign Impact} = \frac{\text{Foreign Net Value}}{\text{Total Value}} = \frac{\text{Foreign Buy Value} - \text{Foreign Sell Value}}{\text{Total Traded Value}}$$
 
 ### 5.4. Nhân tố 4: Động lượng Giá (Price Momentum & Range Position)
+* **Cơ sở học thuật:** Nghiên cứu động lượng lợi suất cổ phiếu trong các giai đoạn nắm giữ từ 3 đến 12 tháng (Jegadeesh & Titman, 1993). Đồ án chấm điểm ngắn hạn bằng phần trăm thay đổi giá và vị trí giá trong biên độ cao-thấp của phiên tại thời điểm truy vấn.
 * **Công thức tính toán:**
   $$\text{Range Position} = \frac{\text{Last Price} - \text{Low Price}}{\text{High Price} - \text{Low Price}} \in [0.0, 1.0]$$
 * **Ý nghĩa:** Khi vị thế gần 1.0, cổ phiếu đang giao dịch ở mức cao nhất ngày, chứng tỏ bên mua hoàn toàn kiểm soát cuộc chơi.
 
 ### 5.5. Thuật toán Xếp hạng Tổng hợp (Composite Multi-Factor Score)
-Các nhân tố có dữ liệu được chuẩn hóa theo percentile trong universe (0–100). Nhân tố thiếu bị bỏ qua; các trọng số còn lại được chuẩn hóa lại. Trọng số mặc định: động lượng 30%, thanh khoản 25%, khối ngoại 25%, OBI 20%.
+Các nhân tố có dữ liệu được chuẩn hóa theo thứ hạng tương đối giữa các mã trong danh mục đang chọn (0–100). Nhân tố thiếu bị bỏ qua; các trọng số còn lại được chuẩn hóa lại. Trọng số mặc định: động lượng 30%, thanh khoản 25%, khối ngoại 25%, OBI 20%.
 
 ### 5.6. Nhóm điểm tương đối (Ranking Tiers)
 * **Mạnh (≥75), Tích cực (60–<75), Trung tính (40–<60), Yếu (<40):** Nhóm điểm tương đối, không phải tín hiệu mua/bán.
 
 ### 5.7. Cơ sở và giới hạn của ngưỡng cảnh báo
-* **OBI ±0.20:** Quy tắc mô tả tình trạng mua/bán lệch hướng tương đối. Ngưỡng thể hiện 20 điểm phần trăm chênh lệch khối lượng Top 3, dựa trên khả năng giải thích trực quan và được ghi như quy tắc hướng dẫn, không phải ngưỡng thống kê đã tối ưu trên dữ liệu tương lai.
+* **OBI ±0.20:** Quy tắc mô tả tình trạng mua/bán lệch hướng tương đối tại thời điểm lấy dữ liệu. Ngưỡng thể hiện 20 điểm phần trăm chênh lệch khối lượng Top 3, dựa trên khả năng giải thích trực quan và được ghi như quy tắc hướng dẫn, không phải ngưỡng thống kê đã tối ưu trên dữ liệu tương lai.
 * **Mua Bứt Phá:** Yêu cầu điểm tổng hợp ≥70 và OBI >0.15 để tạo điều kiện đồng thuận ban đầu giữa ba nhân tố còn lại và lực cầu sổ lệnh.
 * **Tích Lũy Gom:** Yêu cầu điểm ≥55 và OBI dương. Đây là quy tắc kinh doanh bổ sung, dùng để nhận diện mức tích lũy tương đối nhẹ hơn, không được gọi là xác suất thành công.
 * **Cảnh Báo Bán:** Kích hoạt khi OBI <−0.20 hoặc điểm tổng hợp <40. Hai điều kiện đại diện cho lực cung đè mạnh hoặc điểm tương đối rất thấp; chúng là cảnh báo giám sát, không phải tín hiệu bán bắt buộc.
@@ -191,10 +194,10 @@ Các nhân tố có dữ liệu được chuẩn hóa theo percentile trong univ
 * Các mốc chiến lược trên là quy tắc demo/kinh doanh do sinh viên đặt ra để làm sản phẩm dễ diễn giải. Phải ghi nhận chưa được ước lượng bằng dữ liệu lịch sử hoặc kiểm định ngoài mẫu.
 
 ### 5.8. Kiểm chứng, dự báo và học máy
-* Sản phẩm hiện tại không sử dụng học máy hoặc mô hình dự báo giá; nó là hệ thống xếp hạng tĩnh của một snapshot thị trường. Vì vậy, không áp dụng hồi quy, tách train/test theo thời gian, out-of-sample test hoặc kết quả dự báo.
+* Sản phẩm hiện tại không sử dụng học máy hoặc mô hình dự báo giá; nó xếp hạng các mã dựa trên số liệu tại thời điểm truy vấn. Các quy tắc chưa được chạy thử trên dữ liệu những phiên trước để đánh giá kết quả; nguồn dữ liệu sử dụng hiện không cung cấp chuỗi lịch sử đầy đủ cho phép thử này.
 * Nếu mở rộng sang học máy trong tương lai, dữ liệu bắt buộc phải chia theo thời gian, dùng tập training/validation/test theo từng phiên, loại rò rỉ dữ liệu tương lai, đánh giá ngoài mẫu và công bố metrics cùng mức overfitting. Không chọn mô hình chỉ vì kết quả đẹp trên dữ liệu huấn luyện.
-* Kiểm chứng hiện tại gồm unit test công thức OBI, xử lý dữ liệu thiếu, phạm vi điểm 0–100 và phân tầng xếp hạng. Phương pháp chưa được backtest lợi nhuận vì NeoAPI trong phạm vi đồ án cung cấp snapshot phiên, không cung cấp chuỗi lịch sử đầy đủ để tái lập trạng thái tương lai.
-* **Trọng số 30/25/25/20:** Là trọng số quy định ban đầu để ưu tiên động lượng và cân bằng thanh khoản/dòng tiền khối ngoại. Trọng số chưa là hệ số tối ưu kinh tế lượng hoặc học máy và không được thay đổi theo kết quả muốn đạt.
+* Kiểm tra hiện tại gồm unit test công thức OBI, xử lý dữ liệu thiếu, phạm vi điểm 0–100 và phân tầng xếp hạng. Đây là kiểm tra logic mã nguồn, không phải chạy thử chiến lược trên dữ liệu quá khứ; nguồn API dùng trong đồ án không cung cấp chuỗi lịch sử đầy đủ để thực hiện phép thử đó.
+* Trong điểm tổng hợp, Động lượng đóng góp 30%, Thanh khoản 25%, Dòng tiền khối ngoại 25% và OBI 20%.
 
 ---
 
@@ -329,11 +332,12 @@ Bảng dưới đây giúp người chấm đối chiếu bằng chứng hiện 
 ## PHỤ LỤC B. HƯỚNG DẪN CÀI ĐẶT VÀ ĐƯỜNG DẪN NỘP
 
 ```powershell
-Copy-Item .env.example .env
-# Điền bí mật cục bộ vào .env; tuyệt đối không commit hoặc nộp file .env.
-streamlit run src/app/main.py
-pytest tests/ -v
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run src/app/main.py
 ```
+
+Mở `http://localhost:8501` nếu trình duyệt không tự bật. Không cần tài khoản cá nhân hoặc tệp `.env` để chạy lệnh khởi động, nhưng dashboard chỉ hiển thị dữ liệu khi ít nhất một nguồn API truy cập được. Nếu không cấu hình VPBankS, ứng dụng thử nguồn iBoard/SSI bổ sung; nếu không truy cập được nguồn nào, ứng dụng báo lỗi. Muốn dùng VPBankS NeoAPI, sao chép `.env.example` thành `.env`, điền credentials được cấp và IP đã whitelist. Không chia sẻ hoặc nộp `.env`. Chạy kiểm thử bằng `.\.venv\Scripts\python.exe -m pytest tests/ -v`.
 
 Kho mã nguồn: cung cấp đường dẫn kho repository hoặc tệp ZIP `K244141706_NguyenHaYenVy_NEOAPI_FinTech.zip`.
 Báo cáo: `K244141706_NguyenHaYenVy_BaoCao.pdf` hoặc `.docx`.
@@ -361,11 +365,12 @@ Tôi tuyên bố chịu trách nhiệm hoàn toàn về mã nguồn, công thứ
 * Công cụ trí tuệ nhân tạo có thể được dùng hỗ trợ lập trình, biên tập và soạn thuyết minh. AI không thay thế công thức tài chính, không được trình bày đầu ra như sự thật đã kiểm chứng và không được dùng để tạo dữ liệu/hình ảnh kết quả đẹp ngoài thực tế.
 * Nếu có tính năng giải thích thị trường bằng mô hình ngôn ngữ, hệ thống chỉ được dùng sau khi đối chiếu dữ liệu nguồn; mọi câu phát biểu phải gắn với snapshot, nêu độ tin cậy/giới hạn và có cơ chế kiểm tra đầu ra. Hệ thống hiện chưa dùng mô hình ngôn ngữ để tạo “sự thật” thị trường.
 
-Tài liệu tham khảo:
-1. VPBankS NEO API: tài liệu kỹ thuật do VPBankS cung cấp trong phạm vi quyền truy cập của đồ án.
-2. SSI Developer Portal API v3: tài liệu kỹ thuật dịch vụ dữ liệu bổ sung.
-3. Cartea, A. & Jaimungal, S. về order flow/order book; Stoikov, S. về market microstructure, được dùng làm căn cứ lý thuyết định tính cho OBI.
-4. Pydantic, Pydantic-Settings, Streamlit, Plotly, Pandas và Pytest: tài liệu và license của từng thư viện/ảnh hưởng kỹ thuật.
+Tài liệu tham khảo (APA 7):
+
+Cont, R., Kukanov, A., & Stoikov, S. (2014). The price impact of order book events. *Journal of Financial Econometrics, 12*(1), 47–88. https://doi.org/10.1093/jjfinec/nbt003
+
+Jegadeesh, N., & Titman, S. (1993). Returns to buying winners and selling losers: Implications for stock market efficiency. *The Journal of Finance, 48*(1), 65–91. https://doi.org/10.1111/j.1540-6261.1993.tb04702.x
+
 
 ## PHỤ LỤC E. TỪ ĐIỂN DỮ LIỆU CỐT LÕI
 

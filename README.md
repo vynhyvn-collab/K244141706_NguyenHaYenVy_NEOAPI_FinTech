@@ -10,86 +10,45 @@
 
 ---
 
-## 👨‍🏫 HƯỚNG DẪN DÀNH CHO GIẢNG VIÊN VÀ NHÀ ĐẦU TƯ: CẤU HÌNH TÀI KHOẢN RIÊNG QUA TỆP `.env` (TỪ `.env.example`)
+## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Để bảo đảm tính bảo mật tối đa và trao toàn quyền kiểm soát tham số môi trường cho Quý Thầy/Cô và Nhà đầu tư khi thử nghiệm hệ thống bằng tài khoản cá nhân, dự án vận hành thông qua cơ chế cấu hình biến môi trường chuẩn quốc tế bằng tệp `.env`.
+Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. **Không cần tài khoản cá nhân hoặc tệp `.env` để chạy lệnh khởi động; để dashboard hiển thị dữ liệu, ít nhất một nguồn API phải truy cập được.**
 
-### 📋 Quy trình 5 Bước Khởi chạy Dự án:
+### Cách nhanh: cài đặt và chạy dashboard
 
-#### Bước 1: Sao chép tệp mẫu `.env.example` thành `.env`
-Mở PowerShell (hoặc Terminal) tại thư mục gốc của dự án và chạy lệnh:
+Mở PowerShell tại thư mục gốc sau khi tải/giải nén dự án, rồi chạy:
 
 ```powershell
-# Trên Windows PowerShell:
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run src/app/main.py
+```
+
+Mở `http://localhost:8501` nếu trình duyệt không tự bật. Để dừng ứng dụng, nhấn `Ctrl+C` trong PowerShell.
+
+Nếu không cấu hình thông tin đăng nhập VPBankS, ứng dụng sẽ thử nguồn iBoard/SSI bổ sung. Việc tải dữ liệu cần Internet và API đang hoạt động; nếu không truy cập được nguồn nào, ứng dụng sẽ báo lỗi và không hiển thị dashboard dữ liệu. Khi chạy thành công, xem mục **Nguồn cấp** trên dashboard để biết nguồn nào đang thực sự cung cấp dữ liệu.
+
+### Tùy chọn: kết nối tài khoản VPBankS NeoAPI
+
+Chỉ làm bước này nếu đã được cấp thông tin đăng nhập và IP máy tính đã được VPBankS đưa vào whitelist:
+
+```powershell
 Copy-Item .env.example .env
-
-# Hoặc trên Command Prompt (cmd) / Bash:
-# copy .env.example .env     (cmd)
-# cp .env.example .env       (bash)
 ```
 
-#### Bước 2: Điền thông tin tài khoản cá nhân vào tệp `.env`
-Mở tệp `.env` vừa tạo bằng trình soạn thảo văn bản (Notepad, VS Code,...) và cấu hình các trường thông tin:
+Mở `.env`, điền `NEO_USERNAME`, `NEO_PASSWORD` và các thông tin được cấp. Không chia sẻ hoặc nộp tệp `.env`. SSI API key/secret chỉ cần thiết nếu được cấp quyền FastConnect; để trống nếu không có. Lưu tệp rồi khởi động lại dashboard bằng lệnh ở trên.
 
-```bash
-# ------------------------------------------------------------------------------
-# 1. Cấu hình Tài khoản VPBankS NeoAPI (Dựa trên tài liệu đặc tả 158 trang)
-# ------------------------------------------------------------------------------
-NEO_USERNAME="your_vpbanks_username"          # Tên đăng nhập VPBankS NeoAPI
-NEO_PASSWORD="your_vpbanks_password"          # Mật khẩu đăng nhập VPBankS NeoAPI
-NEO_ACCOUNT_NO="your_vpbanks_account_no"      # Số tài khoản giao dịch
-NEO_WHITELIST_IP="your_whitelisted_ip"        # IP tĩnh đã đăng ký với VPBankS (nếu có)
-NEO_ENVIRONMENT=LIVE
-NEO_API_BASE_URL=https://neoapi.vpbanks.com.vn/neo-api
-NEO_AUTH_URL=https://external.vpbanks.com.vn/auth/token
-NEO_DEVICE=neoapi-fintech-dashboard
-NEO_DEVICE_TYPE=chrome
-NEO_REQUEST_TIMEOUT=15
-NEO_RATE_LIMIT_RPS=5.0
+### Kiểm thử tùy chọn
 
-# ------------------------------------------------------------------------------
-# 2. Cấu hình Kênh Bổ sung SSI FastConnect API v3 (Đặc tả Developer Portal 457 trang)
-# ------------------------------------------------------------------------------
-SSI_FASTCONNECT_URL=https://api.ssi.com.vn
-SSI_IBOARD_URL=https://iboard-query.ssi.com.vn
-SSI_API_KEY="your_ssi_api_key"                # Consumer API Key từ SSI Developer Portal
-SSI_API_SECRET="your_ssi_api_secret"          # Consumer API Secret từ SSI Developer Portal
-SSI_PRIVATE_KEY=""                            # RSA Private Key (đặt trong dấu ngoặc kép nếu có)
-
-# ------------------------------------------------------------------------------
-# 3. Cấu hình Tham số Khởi động Ứng dụng
-# ------------------------------------------------------------------------------
-APP_ENV=development
-APP_PORT=8501
-DATA_CACHE_DIR=./data_sample
-DEFAULT_UNIVERSE=ALL                          # Mặc định lấy 100% toàn bộ thị trường
-```
-
-> **Ghi chú về nguồn cấp:**
-> * Hệ thống hỗ trợ cơ chế điều phối thông minh: Tự động kết nối **VPBankS NeoAPI** qua JWT Bearer.
-> * Nếu môi trường mạng cục bộ chưa kịp đăng ký IP Whitelist với VPBankS, hệ thống tự động định tuyến sang cổng bổ sung **SSI FastConnect API v3** để đảm bảo luôn hiển thị **100% dữ liệu thị trường thực tế**, không gián đoạn trải nghiệm của Giảng viên.
-
-#### Bước 3: Cài đặt thư viện phụ thuộc (nếu chưa có môi trường ảo)
 ```powershell
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
 
-#### Bước 4: Khởi chạy Bảng điều khiển Định lượng (Streamlit Dashboard)
+Nếu cổng 8501 đang được sử dụng, chạy bằng cổng khác:
+
 ```powershell
-streamlit run src/app/main.py
+.\.venv\Scripts\python.exe -m streamlit run src/app/main.py --server.port 8502
 ```
-*(Hoặc dùng trực tiếp từ môi trường ảo của dự án: `.\.venv\Scripts\streamlit.exe run src/app/main.py`)*  
-Ứng dụng sẽ tự động mở trên trình duyệt tại địa chỉ: `http://localhost:8501`.
-
-> **Ghi chú kỹ thuật:** Nhờ cơ chế tự động phân giải `ROOT_DIR` đã được tích hợp sẵn trong mã nguồn `src/app/main.py`, bạn và Giảng viên luôn có thể khởi chạy trực tiếp bằng lệnh `streamlit run src/app/main.py` từ bất kỳ cửa sổ dòng lệnh nào mà không lo gặp lỗi `ModuleNotFoundError: No module named 'src'`.
-
-#### Bước 5: Chạy Bộ Kiểm thử Tự động (Unit Test Suite)
-Để kiểm tra tính toàn vẹn của logic vi cấu trúc (OBI, Momentum, Foreign Flow) và khả năng xử lý dữ liệu:
-```powershell
-pytest tests/ -v
-```
-*(Hoặc với môi trường ảo: `.\.venv\Scripts\pytest.exe -v`)*
-> Toàn bộ các kiểm thử đơn vị sẽ hoàn thành trong ~1 giây với kết quả **100% PASSED** mà không cần phụ thuộc vào mạng ngoài.
 
 ---
 
