@@ -337,7 +337,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run src/app/main.py
 ```
 
-Mở `http://localhost:8501` nếu trình duyệt không tự bật. Không cần tài khoản cá nhân hoặc tệp `.env` để chạy lệnh khởi động, nhưng dashboard chỉ hiển thị dữ liệu khi ít nhất một nguồn API truy cập được. Nếu không cấu hình VPBankS, ứng dụng thử nguồn iBoard/SSI bổ sung; nếu không truy cập được nguồn nào, ứng dụng báo lỗi. Muốn dùng VPBankS NeoAPI, sao chép `.env.example` thành `.env`, điền credentials được cấp và IP đã whitelist. Không chia sẻ hoặc nộp `.env`. Chạy kiểm thử bằng `.\.venv\Scripts\python.exe -m pytest tests/ -v`.
+Mở `http://localhost:8501` nếu trình duyệt không tự bật. Ứng dụng thử VPBankS NeoAPI trước; nếu không xác thực được, ứng dụng chuyển sang endpoint SSI iBoard được cấu hình sẵn (`SSI_IBOARD_URL`). Với cấu hình mặc định, giảng viên có thể dùng nguồn iBoard mà không cần điền tài khoản VPBankS hoặc API key SSI; cần có Internet và endpoint phải truy cập được. Nếu nguồn dữ liệu không khả dụng, ứng dụng báo lỗi. Muốn dùng VPBankS NeoAPI, sao chép `.env.example` thành `.env`, điền credentials được cấp và IP đã whitelist. Không chia sẻ hoặc nộp `.env`. Chạy kiểm thử bằng `.\.venv\Scripts\python.exe -m pytest tests/ -v`.
 
 Kho mã nguồn: cung cấp đường dẫn kho repository hoặc tệp ZIP `K244141706_NguyenHaYenVy_NEOAPI_FinTech.zip`.
 Báo cáo: `K244141706_NguyenHaYenVy_BaoCao.pdf` hoặc `.docx`.

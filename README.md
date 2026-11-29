@@ -12,7 +12,7 @@
 
 ## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. **Không cần tài khoản cá nhân hoặc tệp `.env` để chạy lệnh khởi động; để dashboard hiển thị dữ liệu, ít nhất một nguồn API phải truy cập được.**
+Dashboard có thể chạy trực tiếp từ thư mục dự án. Cần cài Python và kết nối Internet để lấy dữ liệu thị trường. Ứng dụng thử VPBankS NeoAPI trước; nếu không xác thực được, ứng dụng chuyển sang endpoint SSI iBoard được cấu hình sẵn trong dự án (`SSI_IBOARD_URL`).
 
 ### Cách nhanh: cài đặt và chạy dashboard
 
@@ -26,7 +26,7 @@ py -m venv .venv
 
 Mở `http://localhost:8501` nếu trình duyệt không tự bật. Để dừng ứng dụng, nhấn `Ctrl+C` trong PowerShell.
 
-Nếu không cấu hình thông tin đăng nhập VPBankS, ứng dụng sẽ thử nguồn iBoard/SSI bổ sung. Việc tải dữ liệu cần Internet và API đang hoạt động; nếu không truy cập được nguồn nào, ứng dụng sẽ báo lỗi và không hiển thị dashboard dữ liệu. Khi chạy thành công, xem mục **Nguồn cấp** trên dashboard để biết nguồn nào đang thực sự cung cấp dữ liệu.
+Với cấu hình mặc định, giảng viên có thể chạy nguồn SSI iBoard mà không cần điền tài khoản VPBankS hoặc API key SSI. Cần có Internet và endpoint iBoard phải truy cập được; nếu nguồn dữ liệu không khả dụng, ứng dụng sẽ báo lỗi thay vì tạo dữ liệu giả. Khi chạy thành công, xem mục **Nguồn cấp** trên dashboard để biết nguồn nào đang thực sự cung cấp dữ liệu.
 
 ### Tùy chọn: kết nối tài khoản VPBankS NeoAPI
 
