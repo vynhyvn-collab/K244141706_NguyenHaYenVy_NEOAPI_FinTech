@@ -47,10 +47,10 @@ Nếu cổng 8501 đang được sử dụng, chạy bằng cổng khác:
 ## 🌐 KHẢ NĂNG XỬ LÝ 100% DỮ LIỆU THỰC TẾ TOÀN BỘ CÁC MÃ TRÊN THỊ TRƯỜNG
 
 Hệ thống được lập trình dựa trên 2 bộ tài liệu kỹ thuật chính thức:
-1. **VPBankS NEO API Specification (158 trang):**
+1. **VPBankS NEO API Specification:**
    * Endpoint `GET /stock/stockDetail?marketCode=ALL` hỗ trợ phân trang (`pageNo`, `pageSize`, `totalPages`) tải toàn bộ dữ liệu thị trường.
    * Endpoint `GET /stock/stockDetailByIndex?indexCode=VN30` tải rổ chỉ số VN30.
-2. **SSI FastConnect API v3 & iBoard Query Specification (457 trang):**
+2. **SSI FastConnect API v3 & iBoard Query Specification:**
    * Sàn HOSE (`/stock/exchange/hose`): ~414 mã cổ phiếu niêm yết.
    * Sàn HNX (`/stock/exchange/hnx`): ~299 mã cổ phiếu niêm yết.
    * Sàn UPCOM (`/stock/exchange/upcom`): ~807 mã cổ phiếu đăng ký giao dịch.
