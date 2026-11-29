@@ -12,13 +12,13 @@
 
 ## 👨‍🏫 HƯỚNG DẪN CHẠY ỨNG DỤNG DÀNH CHO GIẢNG VIÊN
 
-Dashboard ưu tiên VPBankS NeoAPI và chuyển sang SSI iBoard khi VPBankS không xác thực được. Để dùng thông tin cá nhân, giảng viên tự tạo tệp `.env` cục bộ từ mẫu:
+Dashboard ưu tiên VPBankS NeoAPI và chuyển sang SSI iBoard khi VPBankS không xác thực được. Nếu cần nhập tài khoản hoặc API key của mình, giảng viên hãy mở PowerShell tại thư mục dự án và chạy lệnh sau để sao chép tệp mẫu thành tệp cấu hình riêng:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Mở `.env` và cấu hình theo nguồn dữ liệu được cấp:
+Lệnh này chỉ tạo bản sao, chưa điền thông tin đăng nhập. Mở tệp `.env` vừa tạo bằng trình soạn thảo văn bản, rồi điền các giá trị được VPBankS hoặc SSI cấp vào những dòng tương ứng bên dưới. Chỉ lưu tệp này trên máy cá nhân; không gửi hoặc đưa lên GitHub.
 
 #### VPBankS NeoAPI
 
