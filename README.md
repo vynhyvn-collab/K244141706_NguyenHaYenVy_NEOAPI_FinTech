@@ -26,7 +26,7 @@ Lệnh này chỉ tạo bản sao, chưa điền thông tin đăng nhập. Mở 
 
 #### SSI FastConnect / iBoard
 
-Chỉ khi được SSI cấp quyền FastConnect, điền `SSI_API_KEY` và `SSI_API_SECRET`. Ứng dụng dùng hai giá trị này để yêu cầu access token; `SSI_PRIVATE_KEY` hiện chưa được ứng dụng sử dụng. Nếu SSI yêu cầu whitelist IP, giảng viên cần đăng ký IP tĩnh công khai trực tiếp với SSI. Dự án hiện không có biến cấu hình whitelist riêng cho SSI; không tự thêm IP vào biến của VPBankS để thay thế.
+Chỉ khi được SSI cấp quyền FastConnect, điền `SSI_API_KEY` và `SSI_API_SECRET`; ứng dụng dùng hai giá trị này để yêu cầu access token. Không cần điền `SSI_PRIVATE_KEY` vì phiên bản hiện tại không dùng giá trị này. Nếu SSI yêu cầu giới hạn IP, hãy liên hệ SSI để đăng ký IP tĩnh công khai của máy chạy ứng dụng. Ứng dụng không có mục nhập IP SSI; `NEO_WHITELIST_IP` chỉ dành cho VPBankS, không dùng cho SSI.
 
 SSI iBoard mặc định có thể truy cập mà không cần API key nếu endpoint công khai khả dụng trên mạng đang dùng. Nếu endpoint yêu cầu xác thực, cần có thông tin FastConnect hợp lệ hoặc dùng VPBankS. Nếu không có nguồn nào truy cập được, ứng dụng sẽ báo lỗi thay vì tạo dữ liệu giả.
 
