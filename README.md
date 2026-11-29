@@ -78,7 +78,7 @@ D:\K244141706_NguyenHaYenVy_NEOAPI_FinTech\
 ├── .env.example                   # Tệp mẫu cấu hình biến môi trường an toàn
 ├── .gitignore                     # Bảo vệ tệp .env và bí mật cục bộ
 ├── report/
-│   └── K244141706_NguyenHaYenVy_BaoCao.md  # Báo cáo học thuật cuối kỳ 10 chương
+│   └── K244141706_NguyenHaYenVy_BaoCao.md
 ├── src/
 │   ├── neo_api/
 │   │   ├── config.py              # Pydantic Settings & nạp biến môi trường an toàn
@@ -90,7 +90,7 @@ D:\K244141706_NguyenHaYenVy_NEOAPI_FinTech\
 │   ├── analytics/
 │   │   └── ranking.py             # Động cơ Xếp hạng đa nhân tố & phân loại chiến lược thực chiến
 │   └── app/
-│       └── main.py                # Dashboard Streamlit Hợp nhất 1 Tab duy nhất (All-in-One)
+│       └── main.py
 └── tests/
     ├── test_neo_api.py            # Kiểm thử xác thực JWT, IP whitelist, SSI Client & Parse dữ liệu
     └── test_finance_ranking.py    # Kiểm thử công thức chỉ báo tài chính & động cơ xếp hạng
